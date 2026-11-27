@@ -9,6 +9,7 @@ import { layoutSentence, targetContour } from "@/lib/intonation/contour";
 import type { CheckStatus, Sentence } from "@/lib/intonation/types";
 import type { AlignedAnalysis } from "@/lib/azure/align";
 import { scoreWithAzure, type AzureCheckState, type PronunciationScore } from "@/lib/azure/score";
+import type { UtteranceFeedback } from "@/lib/speaking/types";
 
 const ERROR: Record<"rate" | "error", { en: string; th: string }> = {
   rate: { en: "Too many tries. Wait a minute and try again.", th: "ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่" },
@@ -39,7 +40,7 @@ export function PronunciationCheck({
 }: {
   voice: VoiceAnalysis;
   sentence: Sentence;
-  onScored?: (pronunciation: PronunciationScore, aligned: AlignedAnalysis | null) => void;
+  onScored?: (pronunciation: PronunciationScore, aligned: AlignedAnalysis | null, speaking?: UtteranceFeedback) => void;
 }) {
   const [state, setState] = useState<AzureCheckState>({ kind: "idle" });
 
@@ -47,7 +48,7 @@ export function PronunciationCheck({
     setState({ kind: "running" });
     const next = await scoreWithAzure(voice, sentence);
     setState(next);
-    if (next.kind === "ok") onScored?.(next.pronunciation, next.aligned);
+    if (next.kind === "ok") onScored?.(next.pronunciation, next.aligned, next.speaking);
   };
 
   if (state.kind === "ok") {

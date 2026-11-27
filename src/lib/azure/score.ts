@@ -9,6 +9,8 @@
 
 import type { VoiceAnalysis } from "../audio/analyzeVoice.ts";
 import type { CheckStatus, Sentence } from "../intonation/types.ts";
+import { assessUtterance } from "../speaking/utterance.ts";
+import type { UtteranceFeedback } from "../speaking/types.ts";
 import { BAND_GOOD, BAND_OK, normalizeIpa } from "./ipa.ts";
 import { analyzeVoiceAligned, type AlignedAnalysis } from "./align.ts";
 import type { AzureAssessment } from "./parse.ts";
@@ -75,7 +77,14 @@ export function pronunciationFrom(assessment: AzureAssessment): PronunciationSco
 export type AzureCheckState =
   | { kind: "idle" }
   | { kind: "running" }
-  | { kind: "ok"; assessment: AzureAssessment; aligned: AlignedAnalysis | null; pronunciation: PronunciationScore }
+  | {
+      kind: "ok";
+      assessment: AzureAssessment;
+      aligned: AlignedAnalysis | null;
+      pronunciation: PronunciationScore;
+      /** v2 diagnosis: expected vs heard sounds, word statuses, reliability. See src/lib/speaking/. */
+      speaking: UtteranceFeedback;
+    }
   | { kind: "unconfigured" }
   | { kind: "rate" }
   | { kind: "error" };
@@ -108,6 +117,7 @@ export async function scoreWithAzure(voice: VoiceAnalysis, sentence: Sentence): 
         assessment,
         aligned: analyzeVoiceAligned(voice, assessment, sentence),
         pronunciation: pronunciationFrom(assessment),
+        speaking: assessUtterance(assessment, sentence.text),
       };
     } catch (e) {
       void (e instanceof AzureAssessError);

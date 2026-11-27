@@ -12,7 +12,7 @@ across speaking, drawing and listening.
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 648 unit tests
+npm test           # 714 unit tests
 npm run lint && npx tsc --noEmit && npm run build
 npm run samples    # regenerate the synthetic test recordings in public/samples
 ```
@@ -33,6 +33,7 @@ tip works without any of them.
 | Pitch tracking (pitchy + octave repair, median filter, voicing gate) | `src/lib/audio/pitch.ts` |
 | Recording quality checks (too quiet, clipping, noisy room) | `src/lib/audio/quality.ts` |
 | Azure token route, pronunciation assessment, syllable alignment, IPA layer | `src/app/api/speech-token/`, `src/lib/azure/` |
+| Speaking assessment v2: expected vs heard sounds, Thai-L1 hints, passages, conversation turns | `src/lib/speaking/`, `docs/speaking-assessment-v2.md` |
 | Optional Azure check in Shadow it and the Speak screen | `src/components/azure/PronunciationCheck.tsx` |
 | Supabase auth, attempt sync, skill mastery, progress screen | `src/lib/attempts/`, `src/lib/progress/`, `supabase/migrations/` |
 | PWA manifest, service worker and install prompt | `src/app/manifest.ts`, `public/sw.js`, `src/components/pwa/` |
