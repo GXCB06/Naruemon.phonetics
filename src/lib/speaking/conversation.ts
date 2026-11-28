@@ -13,11 +13,14 @@ import type { AzureAssessment } from "../azure/parse.ts";
 import type { Bilingual } from "../intonation/types.ts";
 import { aggregateWeakSounds, MAX_HINTS, topSoundFixes } from "./phonemes.ts";
 import { containsPhrase } from "./transcript.ts";
-import { assessUtterance } from "./utterance.ts";
+import { assessHeardUtterance, assessUtterance } from "./utterance.ts";
 import type {
+  ChatFeedback,
+  ChatTurnFeedback,
   ConversationFeedback,
   ConversationSpec,
   ConversationTurnSpec,
+  ProfessionalSuggestion,
   Reliability,
   TurnFeedback,
 } from "./types.ts";
@@ -98,7 +101,7 @@ export function assessTurn(spec: ConversationTurnSpec, assessment: AzureAssessme
   };
 }
 
-function fluencyHint(turns: readonly TurnFeedback[]): Bilingual | null {
+function fluencyHint(turns: readonly { utterance: { fluency: number | null } }[]): Bilingual | null {
   const scores = turns.map((t) => t.utterance.fluency).filter((v): v is number => v !== null);
   if (scores.length === 0) return null;
   const average = scores.reduce((a, b) => a + b, 0) / scores.length;
@@ -203,4 +206,150 @@ export function assessConversationFromAssessments(
     return assessment ? [assessTurn(turn, assessment)] : [];
   });
   return assessConversation(spec, turns);
+}
+
+// ---------------------------------------------------------------------------
+// Flexible answers (chat mode)
+// ---------------------------------------------------------------------------
+
+const GENERIC_WHY: Bilingual = {
+  en: "It answers the question in one clear, polite sentence.",
+  th: "ตอบคำถามด้วยประโยคเดียวที่ชัดและสุภาพ",
+};
+
+/**
+ * The offline suggestion for a turn: the model answer, with the turn's own hint (or a generic line) as the reason.
+ * It is shown as one example, never as the only correct answer.
+ */
+export function curatedSuggestion(spec: ConversationTurnSpec): ProfessionalSuggestion {
+  return { text: spec.target, why: spec.why ?? spec.hint ?? GENERIC_WHY, source: "curated" };
+}
+
+export interface HeardTurnOptions {
+  /** Semantic content judgment (0–100), e.g. from the AI feedback route. */
+  contentScore?: number | null;
+  contentNote?: Bilingual | null;
+  suggestion?: ProfessionalSuggestion;
+}
+
+/**
+ * Score one chat answer without a reference text. The words the learner actually said are the answer; nothing is
+ * marked missing or extra. Content is only reported when a judge supplied a score.
+ */
+export function assessHeardTurn(
+  spec: ConversationTurnSpec,
+  assessment: AzureAssessment,
+  opts: HeardTurnOptions = {},
+): ChatTurnFeedback {
+  const utterance = assessHeardUtterance(assessment);
+  return {
+    id: spec.id,
+    prompt: spec.prompt,
+    heard: utterance.transcript,
+    utterance,
+    contentScore: opts.contentScore ?? null,
+    contentNote: opts.contentNote ?? null,
+    suggestion: opts.suggestion ?? curatedSuggestion(spec),
+    hints: utterance.hints,
+  };
+}
+
+/**
+ * Aggregate flexible turns. Content is left out of the total when no turn was judged, and the remaining weights are
+ * renormalised, so an offline conversation still gets an honest sounds-and-fluency score.
+ */
+export function assessChat(spec: ConversationSpec, turns: readonly ChatTurnFeedback[]): ChatFeedback {
+  const pronunciation = mean(turns.map((t) => t.utterance.accuracy ?? t.utterance.overall));
+  const content = mean(turns.map((t) => t.contentScore));
+  const fluency = mean(turns.map((t) => t.utterance.fluency));
+  const overall = weightedOverall([
+    { value: pronunciation, weight: CONVERSATION_WEIGHTS.pronunciation },
+    { value: content, weight: CONVERSATION_WEIGHTS.content },
+    { value: fluency, weight: CONVERSATION_WEIGHTS.fluency },
+  ]);
+
+  const answered = new Set(turns.map((t) => t.id));
+  const missing = spec.turns.filter((t) => !answered.has(t.id));
+  const reasons: Bilingual[] = [];
+  if (turns.length === 0) {
+    reasons.push({
+      en: "No answer was recorded, so the conversation cannot be scored.",
+      th: "ยังไม่ได้อัดเสียงคำตอบ จึงยังประเมินไม่ได้",
+    });
+  }
+  if (missing.length > 0) {
+    reasons.push({
+      en: `${missing.length} of ${spec.turns.length} questions were not answered.`,
+      th: `ยังไม่ได้ตอบ ${missing.length} จาก ${spec.turns.length} คำถาม`,
+    });
+  }
+  if (turns.some((t) => !t.utterance.reliability.ok)) {
+    reasons.push({
+      en: "Some answers were not heard clearly enough for a full score.",
+      th: "บางคำตอบได้ยินไม่ชัดพอสำหรับการให้คะแนนเต็ม",
+    });
+  }
+  if (turns.length > 0 && content === null) {
+    reasons.push({
+      en: "Content was not judged in this conversation, so the total covers sounds and fluency only.",
+      th: "บทสนทนานี้ยังไม่ได้ประเมินเนื้อหา คะแนนรวมจึงคิดจากเสียงและความลื่นไหลเท่านั้น",
+    });
+  }
+
+  const ok = turns.length > 0 && missing.length === 0 && turns.every((t) => t.utterance.reliability.ok);
+  const worst = turns.reduce<Reliability["confidence"]>(
+    (min, t) => (CONFIDENCE_RANK[t.utterance.reliability.confidence] < CONFIDENCE_RANK[min] ? t.utterance.reliability.confidence : min),
+    "high",
+  );
+  const confidence: Reliability["confidence"] = !ok ? "low" : worst;
+
+  const weakestSounds = aggregateWeakSounds(turns.flatMap((t) => t.utterance.sounds));
+  const pace = fluencyHint(turns);
+  const topFixes: Bilingual[] = [
+    ...topSoundFixes(weakestSounds, 2),
+    ...(pace ? [pace] : []),
+    ...(content !== null && content < 60
+      ? [
+          {
+            en: "Answer the question first, then add one detail. A different answer is fine as long as it does the job.",
+            th: "ตอบคำถามให้ตรงประเด็นก่อน แล้วเพิ่มรายละเอียดหนึ่งอย่าง คำตอบที่ต่างออกไปใช้ได้ถ้าตอบโจทย์",
+          },
+        ]
+      : []),
+  ].slice(0, MAX_HINTS);
+
+  const professionalPhrases: { text: string; why: Bilingual }[] = [];
+  const seenPhrases = new Set<string>();
+  for (const turn of turns) {
+    const key = turn.suggestion.text.toLowerCase();
+    if (seenPhrases.has(key)) continue;
+    seenPhrases.add(key);
+    professionalPhrases.push({ text: turn.suggestion.text, why: turn.suggestion.why });
+  }
+
+  return {
+    id: spec.id,
+    title: spec.title,
+    turns: [...turns],
+    pronunciation,
+    content,
+    fluency,
+    overall,
+    reliability: { ok, confidence, reasons },
+    weakestSounds,
+    topFixes,
+    professionalPhrases,
+  };
+}
+
+/** Convenience for a chat: null means the learner skipped that turn. */
+export function assessChatFromAssessments(
+  spec: ConversationSpec,
+  assessments: readonly (AzureAssessment | null)[],
+): ChatFeedback {
+  const turns = spec.turns.flatMap((turn, i) => {
+    const assessment = assessments[i];
+    return assessment ? [assessHeardTurn(turn, assessment)] : [];
+  });
+  return assessChat(spec, turns);
 }

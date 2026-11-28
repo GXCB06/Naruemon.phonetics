@@ -214,4 +214,15 @@ describe("pronunciation config (needs the SDK, no network)", () => {
       enableProsodyAssessment: true,
     });
   });
+
+  it("runs unscripted when the reference is empty: no reference text, no miscue", async () => {
+    const sdk = await import("microsoft-cognitiveservices-speech-sdk");
+    const json = JSON.parse(createPronunciationConfig(sdk, "   ").toJSON());
+    expect(json.referenceText ?? "").toBe(""); // the SDK omits an empty reference text entirely
+    expect(json).toMatchObject({
+      granularity: "Phoneme",
+      enableMiscue: false,
+      enableProsodyAssessment: true,
+    });
+  });
 });

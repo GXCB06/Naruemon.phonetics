@@ -27,11 +27,16 @@ export class AzureAssessError extends Error {
  *   page's snippet shows a method call). Prosody scoring is en-US only and needs SDK 1.35 or later.
  */
 export function createPronunciationConfig(sdk: Sdk, referenceText: string) {
+  // Empty reference text = Azure's unscripted assessment: it scores the words the learner actually said and does not
+  // look for omissions or insertions. Microsoft's docs require miscue to be off in that mode; with a reference text we
+  // keep it on so a skipped word is reported. Trimming also turns a whitespace-only string into a true empty reference.
+  const reference = referenceText.trim();
+  const scripted = reference.length > 0;
   const config = new sdk.PronunciationAssessmentConfig(
-    referenceText,
+    reference,
     sdk.PronunciationAssessmentGradingSystem.HundredMark,
     sdk.PronunciationAssessmentGranularity.Phoneme,
-    true, // enableMiscue
+    scripted, // enableMiscue
   );
   config.phonemeAlphabet = "IPA";
   config.nbestPhonemeCount = 5;
@@ -42,6 +47,7 @@ export function createPronunciationConfig(sdk: Sdk, referenceText: string) {
 export async function assessPronunciation(opts: {
   /** 16 kHz mono 16-bit WAV, e.g. `analyzeVoice().wav16k`. */
   wav16k: Uint8Array;
+  /** Reference text; an empty string runs Azure's unscripted assessment (conversation chat mode). */
   referenceText: string;
   token: string;
   region: string;

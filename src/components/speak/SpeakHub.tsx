@@ -102,10 +102,10 @@ export function SpeakHub() {
                 💬
               </span>
               <span className="font-black">
-                <Bi text={{ en: "Conversation", th: "บทสนทนา" }} subClassName="hidden" />
+                <Bi text={{ en: "Chat with Melobi", th: "คุยกับ Melobi" }} subClassName="hidden" />
               </span>
               <span className="text-xs font-bold text-muted">
-                <Bi text={{ en: "Answer out loud, get scored", th: "ตอบออกเสียง แล้วได้คะแนน" }} subClassName="hidden" />
+                <Bi text={{ en: "Answer in your own words", th: "ตอบด้วยคำพูดของคุณเอง" }} subClassName="hidden" />
               </span>
             </Link>
           </div>

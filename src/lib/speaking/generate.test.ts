@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   CONVERSATION_SCHEMA,
+  FEEDBACK_SCHEMA,
   conversationSystemPrompt,
+  feedbackSystemPrompt,
+  parseFeedback,
+  parseFeedbackRequest,
   parseGenerateRequest,
   parseGeneratedSpec,
   specId,
@@ -158,5 +162,78 @@ describe("specId", () => {
   it("slugs the topic and always keeps the gen- prefix", () => {
     expect(specId("Ordering at a café")).toBe("gen-ordering-at-a-cafe");
     expect(specId("!!!")).toBe("gen-conversation");
+  });
+});
+
+const feedbackBody = {
+  prompt: "What would you like?",
+  heard: "A tea, please.",
+  target: "I would like a coffee, please.",
+};
+
+describe("parseFeedbackRequest", () => {
+  it("accepts a prompt, what was heard, and the model answer", () => {
+    expect(parseFeedbackRequest(feedbackBody)).toEqual({
+      ok: true,
+      value: { ...feedbackBody, level: "b1" },
+    });
+  });
+
+  it("rejects empty, too long, control-character or bad-level input", () => {
+    expect(parseFeedbackRequest({ ...feedbackBody, heard: "" }).ok).toBe(false);
+    expect(parseFeedbackRequest({ ...feedbackBody, prompt: "x" }).ok).toBe(false);
+    expect(parseFeedbackRequest({ ...feedbackBody, heard: "x".repeat(500) }).ok).toBe(false);
+    expect(parseFeedbackRequest({ ...feedbackBody, heard: "bad\u0007" }).ok).toBe(false);
+    expect(parseFeedbackRequest({ ...feedbackBody, level: "c1" }).ok).toBe(false);
+    expect(parseFeedbackRequest({}).ok).toBe(false);
+  });
+});
+
+describe("feedbackSystemPrompt", () => {
+  it("judges meaning, not similarity to the model answer", () => {
+    const prompt = feedbackSystemPrompt({ ...feedbackBody, level: "a2" });
+    expect(prompt).toContain(feedbackBody.heard);
+    expect(prompt).toContain("Judge the meaning, not the wording");
+    expect(prompt).toContain("never mark it wrong for not matching the model answer");
+    expect(prompt).toContain("CEFR A2");
+    expect(prompt).toContain("never end with ครับ");
+  });
+
+  it("asks for the schema's required fields", () => {
+    expect(FEEDBACK_SCHEMA.required).toEqual(["suggestion", "why", "contentScore"]);
+  });
+});
+
+describe("parseFeedback", () => {
+  const valid = {
+    suggestion: "Could I have a tea, please?",
+    why: { en: "It is polite and clear.", th: "สุภาพและชัดเจน" },
+    contentScore: 88,
+  };
+
+  it("accepts a tailored suggestion and a meaning-based score", () => {
+    expect(parseFeedback(JSON.stringify(valid))).toEqual({ ...valid, contentNote: null });
+  });
+
+  it("keeps an optional content note and strips Thai polite particles", () => {
+    const parsed = parseFeedback(
+      JSON.stringify({
+        ...valid,
+        why: { en: "It is polite and clear.", th: "สุภาพและชัดเจนค่ะ" },
+        contentNote: { en: "It answers the question.", th: "ตอบคำถามตรงประเด็นค่ะ" },
+      }),
+    );
+    expect(parsed).not.toBeNull();
+    expect(parsed!.why.th).toBe("สุภาพและชัดเจน");
+    expect(parsed!.contentNote).toEqual({ en: "It answers the question.", th: "ตอบคำถามตรงประเด็น" });
+  });
+
+  it("rejects Thai in the English suggestion, markdown, bad scores and missing fields", () => {
+    expect(parseFeedback(JSON.stringify({ ...valid, suggestion: "ฉันอยากได้ชา" }))).toBeNull();
+    expect(parseFeedback(JSON.stringify({ ...valid, suggestion: "**Tea**, please." }))).toBeNull();
+    expect(parseFeedback(JSON.stringify({ ...valid, contentScore: 120 }))).toBeNull();
+    expect(parseFeedback(JSON.stringify({ ...valid, contentScore: "high" }))).toBeNull();
+    expect(parseFeedback(JSON.stringify({ suggestion: valid.suggestion, contentScore: 80 }))).toBeNull();
+    expect(parseFeedback("not json")).toBeNull();
   });
 });

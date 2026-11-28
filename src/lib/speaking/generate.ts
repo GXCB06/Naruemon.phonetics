@@ -214,3 +214,125 @@ export function parseGeneratedSpec(text: string, id: string): ConversationSpec |
 
   return { id, title: { en: title.en, th: neutralThai(title.th) }, turns };
 }
+
+// ---------------------------------------------------------------------------
+// Feedback on one flexible answer: a tailored suggestion + a meaning-based content score
+// ---------------------------------------------------------------------------
+
+export const FEEDBACK_LIMITS = {
+  promptChars: 200,
+  heardChars: 400,
+  targetChars: 180,
+  suggestionChars: 180,
+  whyChars: 240,
+} as const;
+
+export interface FeedbackRequest {
+  /** The question Melobi asked, in English. */
+  prompt: string;
+  /** What the recogniser heard the learner say. */
+  heard: string;
+  /** The model answer, as one example (not the only correct answer). */
+  target: string;
+  level: ConversationLevel;
+}
+
+/** Validate a POST body for /api/conversation/feedback. */
+export function parseFeedbackRequest(body: unknown): { ok: true; value: FeedbackRequest } | { ok: false; error: string } {
+  if (!body || typeof body !== "object") return { ok: false, error: "body must be an object" };
+  const b = body as Record<string, unknown>;
+  const prompt = typeof b.prompt === "string" ? b.prompt.replace(/\s+/g, " ").trim() : "";
+  const heard = typeof b.heard === "string" ? b.heard.replace(/\s+/g, " ").trim() : "";
+  const target = typeof b.target === "string" ? b.target.replace(/\s+/g, " ").trim() : "";
+  if (prompt.length < 3 || prompt.length > FEEDBACK_LIMITS.promptChars || CONTROL.test(prompt)) {
+    return { ok: false, error: "bad prompt" };
+  }
+  if (heard.length < 1 || heard.length > FEEDBACK_LIMITS.heardChars || CONTROL.test(heard)) {
+    return { ok: false, error: "bad heard" };
+  }
+  if (target.length < 1 || target.length > FEEDBACK_LIMITS.targetChars || CONTROL.test(target)) {
+    return { ok: false, error: "bad target" };
+  }
+  const level = b.level === undefined ? "b1" : b.level;
+  if (level !== "a2" && level !== "b1") return { ok: false, error: "bad level" };
+  return { ok: true, value: { prompt, heard, target, level } };
+}
+
+/** The system prompt for one answer's tailored suggestion and content judgment. */
+export function feedbackSystemPrompt(req: FeedbackRequest): string {
+  return `You are Melobi, a professional English speaking coach for Thai learners.
+The question the learner was answering: ${req.prompt}
+One model answer (an example, not the only correct answer): ${req.target}
+What the learner actually said (speech recognition): ${req.heard}
+Level: ${LEVEL_TEXT[req.level]}
+
+Judge the meaning, not the wording. A different but valid answer is a good answer; never mark it wrong for not matching the model answer.
+Return:
+- "suggestion": one natural, polite, professional way to answer the question, keeping the learner's own idea when it makes sense. 4–16 words. English only. No quotes, markdown or explanation.
+- "why": why this version works here, one short sentence in English and one in Thai. Thai is neutral and friendly; never end with ครับ or ค่ะ/คะ.
+- "contentScore": 0–100 for how well the heard answer addresses the question. 80+ when it does the job, even with different words; 40–70 when it is partly relevant or too short; below 40 when it is off-topic or does not answer.
+- "contentNote": one short bilingual sentence explaining the score, or omit it when the score is 80 or more.
+Do not talk about pronunciation, accents or the recogniser. Do not ask a question. Return only JSON.`;
+}
+
+/** The JSON shape for /api/conversation/feedback. */
+export const FEEDBACK_SCHEMA = {
+  type: "object",
+  properties: {
+    suggestion: { type: "string" },
+    why: {
+      type: "object",
+      properties: { en: { type: "string" }, th: { type: "string" } },
+      required: ["en", "th"],
+      additionalProperties: false,
+    },
+    contentScore: { type: "number", minimum: 0, maximum: 100 },
+    contentNote: {
+      type: "object",
+      properties: { en: { type: "string" }, th: { type: "string" } },
+      required: ["en", "th"],
+      additionalProperties: false,
+    },
+  },
+  required: ["suggestion", "why", "contentScore"],
+  additionalProperties: false,
+} as const;
+
+export interface ParsedFeedback {
+  suggestion: string;
+  why: Bilingual;
+  contentScore: number;
+  contentNote: Bilingual | null;
+}
+
+const THAI = /[\u0E00-\u0E7F]/;
+const MARKDOWN = /[*_`#>[\]]/;
+
+/** Validate a model's feedback. Null rather than a half-valid card: the client then keeps the curated suggestion. */
+export function parseFeedback(text: string): ParsedFeedback | null {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!raw || typeof raw !== "object") return null;
+  const v = raw as Record<string, unknown>;
+  const suggestion = clean(v.suggestion, FEEDBACK_LIMITS.suggestionChars);
+  if (!suggestion || !/[A-Za-z]/.test(suggestion) || THAI.test(suggestion) || MARKDOWN.test(suggestion)) return null;
+  const why = bilingual(v.why, FEEDBACK_LIMITS.whyChars);
+  if (!why) return null;
+  const score = typeof v.contentScore === "number" && Number.isFinite(v.contentScore) ? Math.round(v.contentScore) : null;
+  if (score === null || score < 0 || score > 100) return null;
+  let contentNote: Bilingual | null = null;
+  if (v.contentNote !== undefined) {
+    contentNote = bilingual(v.contentNote, FEEDBACK_LIMITS.whyChars);
+    if (!contentNote) return null;
+  }
+  return {
+    suggestion,
+    why: { en: why.en, th: neutralThai(why.th) },
+    contentScore: score,
+    contentNote: contentNote ? { en: contentNote.en, th: neutralThai(contentNote.th) } : null,
+  };
+}

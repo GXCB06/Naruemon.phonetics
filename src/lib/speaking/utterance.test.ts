@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assessment, goodWords, word } from "./__fixtures__/azure.ts";
-import { assessFreeSpeech, assessUtterance, wordStatus } from "./utterance.ts";
+import { assessFreeSpeech, assessHeardUtterance, assessUtterance, wordStatus } from "./utterance.ts";
 
 const penPhonemes = [
   { ipa: "p", accuracy: 95 },
@@ -122,6 +122,56 @@ describe("assessUtterance", () => {
     const f = assessUtterance(a, "I need a pen.");
     expect(f.words.filter((w) => w.status === "extra").map((w) => w.text)).toEqual(["the"]);
     expect(f.words.at(-1)).toMatchObject({ text: "pen", status: "good" });
+  });
+});
+
+describe("assessHeardUtterance", () => {
+  it("scores the words the learner actually said, with no missing or extra words", () => {
+    const f = assessHeardUtterance(assessment(goodWords(["A", "tea", "please"])));
+    expect(f.transcript).toBe("A tea please");
+    expect(f.words.map((w) => w.text)).toEqual(["A", "tea", "please"]);
+    expect(f.words.map((w) => w.status)).toEqual(["good", "good", "good"]);
+    expect(f.accuracy).toBe(90);
+    expect(f.overall).toBe(90);
+    expect(f.reliability).toMatchObject({ ok: true, confidence: "medium" });
+    expect(f.hints.some((h) => h.en.includes("Clear, steady speech"))).toBe(true);
+  });
+
+  it("ignores Azure's scripted error types: nothing is marked missing or extra", () => {
+    const f = assessHeardUtterance(
+      assessment([word("tea", { accuracy: 90, errorType: "Insertion" }), word("please", { accuracy: 90, errorType: "Omission" })]),
+    );
+    expect(f.words.map((w) => w.status)).toEqual(["good", "good"]);
+    expect(f.words.every((w) => w.status !== "weak")).toBe(true);
+  });
+
+  it("keeps phoneme detail and the Thai-L1 hint on a weak sound", () => {
+    const a = assessment([
+      word("tea", {
+        accuracy: 40,
+        startSec: 0.5,
+        phonemes: [
+          { ipa: "t", accuracy: 90 },
+          { ipa: "i", accuracy: 30 },
+        ],
+      }),
+      word("please", { accuracy: 70, startSec: 1.0 }),
+    ]);
+    const f = assessHeardUtterance(a);
+    expect(f.words.map((w) => w.status)).toEqual(["weak", "fair"]);
+    expect(f.words[0].sounds[1]).toMatchObject({ expected: "i", status: "weak" });
+    expect(f.weakestSounds[0].sound).toBe("i");
+    expect(f.hints.some((h) => h.en.includes("/i/"))).toBe(true);
+  });
+
+  it("refuses a verdict when nothing was heard", () => {
+    const f = assessHeardUtterance(
+      assessment([], { status: "NoMatch", accuracy: null, pronScore: null, fluency: null, prosodyScore: null }),
+    );
+    expect(f.words).toEqual([]);
+    expect(f.transcript).toBe("");
+    expect(f.reliability.ok).toBe(false);
+    expect(f.reliability.reasons.length).toBeGreaterThan(0);
   });
 });
 

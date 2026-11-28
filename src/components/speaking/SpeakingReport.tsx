@@ -10,7 +10,7 @@ import { Bi, useLang } from "@/components/home/lang";
 import type { Bilingual } from "@/lib/intonation/types";
 import type { Reliability, SoundWeakness, UtteranceFeedback, WordStatus } from "@/lib/speaking/types";
 
-const WORD_TONE: Record<WordStatus, string> = {
+export const WORD_TONE: Record<WordStatus, string> = {
   good: "text-good",
   fair: "text-warn",
   weak: "text-bad underline decoration-2 underline-offset-4",
@@ -19,7 +19,7 @@ const WORD_TONE: Record<WordStatus, string> = {
   unclear: "text-warn underline decoration-dotted decoration-2 underline-offset-4",
 };
 
-const SOUND_DOT: Record<string, string> = {
+export const SOUND_DOT: Record<string, string> = {
   good: "bg-good",
   fair: "bg-warn",
   weak: "bg-bad",
@@ -27,7 +27,7 @@ const SOUND_DOT: Record<string, string> = {
   unknown: "bg-line",
 };
 
-const STATUS_WORD: Record<WordStatus, Bilingual> = {
+export const STATUS_WORD: Record<WordStatus, Bilingual> = {
   good: { en: "clear", th: "ชัด" },
   fair: { en: "almost", th: "เกือบชัด" },
   weak: { en: "needs work", th: "ต้องแก้" },
@@ -51,7 +51,7 @@ export function ReliabilityNote({ reliability }: { reliability: Reliability }) {
   return (
     <div className={`rounded-xl p-3 text-sm font-semibold ${reliability.ok ? "bg-warn-soft text-warn" : "bg-bad-soft text-bad"}`} role="status">
       <p className="font-black">
-        <Bi
+        <Bi lead="en"
           text={
             reliability.ok
               ? { en: "Read this as a guide, not a verdict.", th: "ใช้เป็นแนวทาง ไม่ใช่คำตัดสิน" }
@@ -63,7 +63,7 @@ export function ReliabilityNote({ reliability }: { reliability: Reliability }) {
         <ul className="mt-1 list-disc pl-5">
           {reliability.reasons.map((reason, i) => (
             <li key={i}>
-              <Bi text={reason} />
+              <Bi lead="en" text={reason} />
             </li>
           ))}
         </ul>
@@ -87,14 +87,14 @@ export function SoundFixes({
   if (shown.length === 0 && hints.length === 0) {
     return (
       <p className="rounded-xl bg-good-soft p-3 text-sm font-bold text-good">
-        <Bi text={{ en: "Every sound came through clearly.", th: "ทุกเสียงชัดเจนดี" }} />
+        <Bi lead="en" text={{ en: "Every sound came through clearly.", th: "ทุกเสียงชัดเจนดี" }} />
       </p>
     );
   }
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-sm font-black uppercase tracking-wider text-muted">
-        <Bi text={{ en: "Sounds to fix", th: "เสียงที่ควรแก้" }} />
+        <Bi lead="en" text={{ en: "Sounds to fix", th: "เสียงที่ควรแก้" }} />
       </h3>
       {shown.length > 0 && (
         <ul className="flex flex-col gap-2">
@@ -107,7 +107,7 @@ export function SoundFixes({
                   {heard && (
                     <span className="text-sm font-bold text-muted">
                       {heard.heard === "(dropped)" ? (
-                        <Bi text={{ en: "was not said", th: "ไม่ได้ออกเสียง" }} inline className="flex-row! gap-1" />
+                        <Bi lead="en" text={{ en: "was not said", th: "ไม่ได้ออกเสียง" }} inline className="flex-row! gap-1" />
                       ) : (
                         <>
                           <span aria-hidden>→ </span>
@@ -121,7 +121,7 @@ export function SoundFixes({
                   </span>
                 </div>
                 <p className="mt-1 text-sm font-semibold">
-                  <Bi text={w.hint} subClassName="text-muted" />
+                  <Bi lead="en" text={w.hint} subClassName="text-muted" />
                 </p>
               </li>
             );
@@ -132,7 +132,7 @@ export function SoundFixes({
         <ul className="flex flex-col gap-1.5">
           {hints.map((h, i) => (
             <li key={i} className="rounded-xl bg-accent-soft px-3 py-2 text-sm font-semibold text-ink">
-              <Bi text={h} subClassName="text-muted" />
+              <Bi lead="en" text={h} subClassName="text-muted" />
             </li>
           ))}
         </ul>
@@ -158,7 +158,7 @@ export function SpeakingReport({ feedback, compact = false }: { feedback: Uttera
           <div className="rounded-xl bg-accent-soft px-3 py-2 text-center">
             <div className={`text-2xl font-black tabular-nums leading-none ${scoreTone(overall)}`}>{fmt(overall)}</div>
             <div className="text-[0.7rem] font-extrabold uppercase tracking-wide text-muted">
-              <Bi text={{ en: "Overall", th: "รวม" }} />
+              <Bi lead="en" text={{ en: "Overall", th: "รวม" }} />
             </div>
           </div>
           {(
@@ -199,7 +199,7 @@ export function SpeakingReport({ feedback, compact = false }: { feedback: Uttera
         </p>
         {!compact && (
           <p className="mt-1 text-xs font-semibold text-muted">
-            <Bi
+            <Bi lead="en"
               text={{
                 en: "Tap a word for its sounds. Green clear · amber almost · red needs work · struck not heard.",
                 th: "แตะที่คำเพื่อดูเสียง เขียว=ชัด เหลือง=เกือบชัด แดง=ต้องแก้ ขีดฆ่า=ไม่ได้ยิน",
@@ -216,7 +216,7 @@ export function SpeakingReport({ feedback, compact = false }: { feedback: Uttera
             <span className="text-xs font-extrabold uppercase tracking-wide text-muted">{STATUS_WORD[word.status][lang]}</span>
             {word.heard && word.heard !== word.text && (
               <span className="text-sm font-bold text-warn">
-                <Bi text={{ en: "heard", th: "ได้ยินเป็น" }} inline className="flex-row! gap-1" /> “{word.heard}”
+                <Bi lead="en" text={{ en: "heard", th: "ได้ยินเป็น" }} inline className="flex-row! gap-1" /> “{word.heard}”
               </span>
             )}
           </div>
@@ -238,14 +238,14 @@ export function SpeakingReport({ feedback, compact = false }: { feedback: Uttera
             </ul>
           ) : (
             <p className="text-sm font-semibold text-muted">
-              <Bi text={{ en: "No sound detail for this word.", th: "ไม่มีรายละเอียดเสียงของคำนี้" }} />
+              <Bi lead="en" text={{ en: "No sound detail for this word.", th: "ไม่มีรายละเอียดเสียงของคำนี้" }} />
             </p>
           )}
           {word.hints.length > 0 && (
             <ul className="flex flex-col gap-1">
               {word.hints.map((h, i) => (
                 <li key={i} className="text-sm font-semibold">
-                  <Bi text={h} subClassName="text-muted" />
+                  <Bi lead="en" text={h} subClassName="text-muted" />
                 </li>
               ))}
             </ul>

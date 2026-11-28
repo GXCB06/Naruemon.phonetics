@@ -16,6 +16,9 @@ import type {
   FreeSpeechFeedback,
   FreeSpeechWord,
   FreeSpeechWordFeedback,
+  HeardUtteranceFeedback,
+  HeardWordFeedback,
+  HeardWordStatus,
   Reliability,
   SoundFeedback,
   UtteranceFeedback,
@@ -223,6 +226,100 @@ export function assessUtterance(assessment: AzureAssessment, expectedText: strin
     completeness: assessment.completeness,
     overall,
     coverage,
+    reliability: { ok, confidence, reasons },
+    weakestSounds,
+    hints,
+  };
+}
+
+/** Word verdict when there is no reference text: only the sound of the word can be judged. */
+export function heardWordStatus(accuracy: number | null): HeardWordStatus {
+  if (accuracy === null || !Number.isFinite(accuracy)) return "unclear";
+  if (accuracy >= 80) return "good";
+  if (accuracy >= 60) return "fair";
+  return "weak";
+}
+
+/**
+ * Score an answer the learner was free to word themselves (conversation chat mode).
+ *
+ * Azure's unscripted mode (empty reference text, miscue off) already scores every word it heard, so there is no
+ * alignment and no "missing" or "extra" word: the learner's own words are the answer. This is the difference from
+ * `assessUtterance`, which judges a read sentence against a reference and must mark what was skipped.
+ */
+export function assessHeardUtterance(assessment: AzureAssessment): HeardUtteranceFeedback {
+  const views = wordViews(assessment);
+  const words: HeardWordFeedback[] = [];
+  const sounds: SoundFeedback[] = [];
+
+  views.forEach((view, index) => {
+    if (!view.word.trim()) return;
+    const azWord = assessment.words[index];
+    const status = heardWordStatus(view.accuracy);
+    const wordSounds = soundFeedbackFrom(view, index);
+    sounds.push(...wordSounds);
+
+    const wordHints: Bilingual[] = [];
+    if (status === "weak") wordHints.push(weakWordHint(view.word));
+    for (const s of wordSounds) if (s.hint) wordHints.push(s.hint);
+
+    words.push({
+      index,
+      text: view.word,
+      status,
+      accuracy: view.accuracy,
+      startSec: azWord?.offsetSec ?? null,
+      endSec: azWord ? azWord.offsetSec + azWord.durationSec : null,
+      sounds: wordSounds,
+      hints: dedupeHints(wordHints, 2),
+    });
+  });
+
+  const heard = assessment.words.filter((w) => w.word.trim().length > 0);
+  const transcript = transcriptOf(heard.map((w) => ({ text: w.word })));
+  const accuracy = assessment.accuracy;
+  const overall = assessment.pronScore ?? accuracy;
+  const weakestSounds = aggregateWeakSounds(sounds);
+  const timing = fluencyFromWords(
+    heard.map((w) => ({ text: w.word, startSec: w.offsetSec, endSec: w.offsetSec + w.durationSec })),
+  );
+
+  const reasons: Bilingual[] = [];
+  if (assessment.status !== "Success") reasons.push(NO_SPEECH);
+  if (heard.length === 0) reasons.push(NO_SPEECH);
+  if (accuracy === null) {
+    reasons.push({
+      en: "Azure did not return an accuracy score for this take.",
+      th: "Azure ไม่ได้ส่งคะแนนความชัดเจนของเสียงพูดนี้กลับมา",
+    });
+  }
+
+  const ok = assessment.status === "Success" && heard.length > 0 && accuracy !== null;
+  const confidence: Reliability["confidence"] = !ok ? "low" : heard.length >= 4 ? "high" : "medium";
+  const hints = dedupeHints([
+    ...topSoundFixes(weakestSounds, 2),
+    ...freeSpeechHints({
+      wordsPerMinute: timing.wordsPerMinute,
+      pauses: timing.pauses,
+      fillers: timing.fillers,
+      words: timing.words,
+    }),
+  ]);
+  if (ok && hints.length === 0) {
+    hints.push({
+      en: "Clear, steady speech. Keep this pace.",
+      th: "พูดชัดและจังหวะสม่ำเสมอ รักษาความเร็วแบบนี้ไว้",
+    });
+  }
+
+  return {
+    transcript,
+    words,
+    sounds,
+    accuracy,
+    fluency: assessment.fluency,
+    prosody: assessment.prosodyScore,
+    overall,
     reliability: { ok, confidence, reasons },
     weakestSounds,
     hints,

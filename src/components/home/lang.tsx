@@ -68,27 +68,35 @@ export function useText(): (b: Bilingual) => string {
   return (b) => b[lang];
 }
 
-/** Two stacked lines: chosen language first, the other smaller underneath. */
+/**
+ * Two stacked lines: chosen language first, the other smaller underneath.
+ *
+ * `lead` overrides which line comes first. Speaking assessment uses `lead="en"` everywhere: the English being
+ * practised must always be the big line, even when the rest of the app is in Thai.
+ */
 export function Bi({
   text,
   className = "",
   subClassName = "",
   inline = false,
+  lead,
 }: {
   text: Bilingual;
   className?: string;
   subClassName?: string;
   inline?: boolean;
+  lead?: Lang;
 }) {
   const lang = useLang();
-  const other: Lang = lang === "th" ? "en" : "th";
+  const first: Lang = lead ?? lang;
+  const second: Lang = first === "th" ? "en" : "th";
   return (
     <span className={`${inline ? "inline-flex" : "flex"} flex-col ${className}`}>
-      <span lang={lang} className={lang === "th" ? "thai" : ""}>
-        {text[lang]}
+      <span lang={first} className={first === "th" ? "thai" : ""}>
+        {text[first]}
       </span>
-      <span lang={other} className={`${other === "th" ? "thai" : ""} text-[0.78em] font-semibold leading-tight text-muted ${subClassName}`}>
-        {text[other]}
+      <span lang={second} className={`${second === "th" ? "thai" : ""} text-[0.78em] font-semibold leading-tight text-muted ${subClassName}`}>
+        {text[second]}
       </span>
     </span>
   );

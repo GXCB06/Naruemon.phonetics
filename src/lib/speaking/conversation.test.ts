@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { ConversationSpec } from "./types.ts";
 import { assessment, goodWords } from "./__fixtures__/azure.ts";
-import { assessConversation, assessConversationFromAssessments, assessTurn, bestCandidate } from "./conversation.ts";
+import {
+  assessChat,
+  assessChatFromAssessments,
+  assessConversation,
+  assessConversationFromAssessments,
+  assessHeardTurn,
+  assessTurn,
+  bestCandidate,
+  curatedSuggestion,
+} from "./conversation.ts";
 
 const spec: ConversationSpec = {
   id: "coffee",
@@ -131,5 +140,78 @@ describe("assessConversationFromAssessments", () => {
     ]);
     expect(f.turns.map((t) => t.id)).toEqual(["t1", "t2"]);
     expect(f.reliability.ok).toBe(true);
+  });
+});
+
+describe("assessHeardTurn", () => {
+  it("keeps a different answer and does not mark the model's words missing", () => {
+    const turn = assessHeardTurn(t1, assessment(goodWords(["A", "tea", "please"])));
+    expect(turn.heard).toBe("A tea please");
+    expect(turn.utterance.words.map((w) => w.text)).toEqual(["A", "tea", "please"]);
+    expect(turn.utterance.words.every((w) => ["good", "fair", "weak", "unclear"].includes(w.status))).toBe(true);
+    expect(turn.contentScore).toBeNull();
+    expect(turn.suggestion.text).toBe(t1.target);
+    expect(turn.hints.every((h) => !h.en.includes("coffee"))).toBe(true);
+  });
+
+  it("uses the turn's hint as the curated reason", () => {
+    const withHint = { ...t2, hint: { en: "Say no politely.", th: "ตอบปฏิเสธอย่างสุภาพ" } };
+    expect(curatedSuggestion(withHint).why.en).toBe("Say no politely.");
+  });
+
+  it("accepts a supplied content judgment and AI suggestion", () => {
+    const turn = assessHeardTurn(t1, assessment(goodWords(["A", "tea", "please"])), {
+      contentScore: 85,
+      contentNote: { en: "On topic.", th: "ตรงประเด็น" },
+      suggestion: { text: "Could I have a tea, please?", why: { en: "Polite.", th: "สุภาพ" }, source: "ai" },
+    });
+    expect(turn.contentScore).toBe(85);
+    expect(turn.contentNote?.en).toBe("On topic.");
+    expect(turn.suggestion).toMatchObject({ source: "ai", text: "Could I have a tea, please?" });
+  });
+});
+
+describe("assessChat", () => {
+  const heard1 = assessHeardTurn(t1, assessment(goodWords(["I", "would", "like", "a", "coffee", "please"])));
+  const heard2 = assessHeardTurn(t2, assessment(goodWords(["No", "thank", "you"])));
+
+  it("renormalises over sounds and fluency when content was not judged", () => {
+    const f = assessChat(spec, [heard1, heard2]);
+    expect(f.pronunciation).toBe(90);
+    expect(f.fluency).toBe(88);
+    expect(f.content).toBeNull();
+    expect(f.overall).toBeCloseTo((0.5 * 90 + 0.2 * 88) / 0.7, 5);
+    expect(f.reliability.ok).toBe(true);
+    expect(f.reliability.reasons.some((r) => r.en.includes("Content was not judged"))).toBe(true);
+    expect(f.professionalPhrases).toHaveLength(2);
+  });
+
+  it("includes a content judgment when one exists", () => {
+    const judged = assessHeardTurn(t1, assessment(goodWords(["I", "would", "like", "a", "coffee", "please"])), {
+      contentScore: 80,
+    });
+    const f = assessChat(spec, [judged, heard2]);
+    expect(f.content).toBe(80);
+    expect(f.overall).toBeCloseTo(0.5 * 90 + 0.3 * 80 + 0.2 * 88, 5);
+  });
+
+  it("does not call a half-finished conversation complete", () => {
+    const f = assessChat(spec, [heard1]);
+    expect(f.reliability.ok).toBe(false);
+    expect(f.reliability.reasons.some((r) => r.en.includes("1 of 2"))).toBe(true);
+  });
+
+  it("deduplicates professional phrases", () => {
+    const same = assessHeardTurn({ ...t2, target: t1.target }, assessment(goodWords(["No", "thank", "you"])));
+    const f = assessChat(spec, [heard1, same]);
+    expect(f.professionalPhrases).toHaveLength(1);
+  });
+});
+
+describe("assessChatFromAssessments", () => {
+  it("skips a turn the learner did not answer", () => {
+    const f = assessChatFromAssessments(spec, [assessment(goodWords(["I", "would", "like", "a", "coffee", "please"])), null]);
+    expect(f.turns).toHaveLength(1);
+    expect(f.reliability.ok).toBe(false);
   });
 });

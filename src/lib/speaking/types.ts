@@ -154,6 +154,11 @@ export interface ConversationTurnSpec {
   keyPhrases?: string[];
   /** A nudge when the learner is stuck. */
   hint?: Bilingual;
+  /**
+   * Why the model answer works in this situation. Used by the chat's "one good way to say it" card; when absent the
+   * turn's hint (or a generic line) is used.
+   */
+  why?: Bilingual;
 }
 
 export interface ConversationSpec {
@@ -194,6 +199,91 @@ export interface ConversationFeedback {
   weakestSounds: SoundWeakness[];
   /** At most three things to work on, most useful first. */
   topFixes: Bilingual[];
+}
+
+// ---------------------------------------------------------------------------
+// Flexible conversation (chat mode, no fixed answer)
+// ---------------------------------------------------------------------------
+
+/** Word verdict when there is no reference text: only the sound of the word can be judged. */
+export type HeardWordStatus = "good" | "fair" | "weak" | "unclear";
+
+/** One word the learner actually said, scored without comparing it to a model answer. */
+export interface HeardWordFeedback {
+  index: number;
+  text: string;
+  status: HeardWordStatus;
+  accuracy: number | null;
+  startSec: number | null;
+  endSec: number | null;
+  sounds: SoundFeedback[];
+  hints: Bilingual[];
+}
+
+/**
+ * One spoken answer scored with Azure's unscripted mode (empty reference text, miscue off). Every word Azure heard
+ * is kept: there are no "missing" or "extra" words, because the learner was free to answer in their own words.
+ */
+export interface HeardUtteranceFeedback {
+  transcript: string;
+  words: HeardWordFeedback[];
+  sounds: SoundFeedback[];
+  accuracy: number | null;
+  fluency: number | null;
+  prosody: number | null;
+  overall: number | null;
+  reliability: Reliability;
+  weakestSounds: SoundWeakness[];
+  hints: Bilingual[];
+}
+
+/** One professional way to answer a turn, shown after the learner has spoken. */
+export interface ProfessionalSuggestion {
+  /** English only: the sentence to model. */
+  text: string;
+  /** Why this works in this situation (bilingual, English first in the UI). */
+  why: Bilingual;
+  /** "ai" when Melobi rewrote it for what the learner actually said. */
+  source: "curated" | "ai";
+}
+
+/** One chat turn: what Melobi asked, what the learner said, and one better way to say it. */
+export interface ChatTurnFeedback {
+  id: string;
+  prompt: Bilingual;
+  /** What the recogniser heard, in spoken order. */
+  heard: string;
+  utterance: HeardUtteranceFeedback;
+  /**
+   * 0–100 judgment of whether the answer addresses the prompt, judged by meaning rather than by matching the model
+   * answer. Null when no judge was available (no AI key, or the request failed): the app does not invent a content
+   * verdict from key-phrase matching.
+   */
+  contentScore: number | null;
+  contentNote: Bilingual | null;
+  suggestion: ProfessionalSuggestion;
+  hints: Bilingual[];
+}
+
+/** Whole flexible conversation. */
+export interface ChatFeedback {
+  id: string;
+  title: Bilingual;
+  turns: ChatTurnFeedback[];
+  /** Mean pronunciation score (0–100), or null when no turn had one. */
+  pronunciation: number | null;
+  /** Mean content judgment, or null when content was not judged. */
+  content: number | null;
+  /** Mean Azure fluency score (0–100). */
+  fluency: number | null;
+  /** 50% pronunciation + 30% content + 20% fluency, renormalised over the parts that exist. */
+  overall: number | null;
+  reliability: Reliability;
+  weakestSounds: SoundWeakness[];
+  /** At most three things to work on, most useful first. */
+  topFixes: Bilingual[];
+  /** One professional phrase per turn (deduplicated), for the end report. */
+  professionalPhrases: { text: string; why: Bilingual }[];
 }
 
 // ---------------------------------------------------------------------------

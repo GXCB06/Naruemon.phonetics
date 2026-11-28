@@ -1,6 +1,7 @@
 # Speaking assessment v2 — research and design
 
-Status: core library, long-passage reader, conversation coach and the calibration harness are implemented. Device verification and real teacher-rated recordings are still outstanding.
+Status: core library, long-passage reader, the chat-style conversation coach ("Chat with Melobi") and the calibration
+harness are implemented. Device verification and real teacher-rated recordings are still outstanding.
 
 ## 1. The question we are answering
 
@@ -106,7 +107,23 @@ already-parsed `AzureAssessment`, so it is testable with fixtures and reusable b
 - `UtteranceFeedback`: words, sounds, scores, coverage, reliability, weakest sounds, top hints.
 - `PassagePlan` / `PassageFeedback`: sentence split, chunks for recording, merged report.
 - `ConversationSpec` / `TurnFeedback` / `ConversationFeedback`: prompts, target answers with variants, key phrases,
-  per-turn content coverage, aggregate pronunciation/content/fluency.
+  per-turn content coverage, aggregate pronunciation/content/fluency (scripted conversation).
+- `ChatTurnFeedback` / `ChatFeedback` / `HeardUtteranceFeedback` / `HeardWordFeedback`: the flexible chat mode. Every
+  word Azure heard is kept (no missing/extra), content is `null` unless a judge scored it, and each turn carries one
+  `ProfessionalSuggestion`.
+
+### Two conversation modes
+
+| | Scripted (`assessTurn`) | Flexible chat (`assessHeardTurn`) |
+|---|---|---|
+| Reference text | the turn's target / closest variant | **empty** (Azure unscripted) |
+| Miscue | on | off |
+| Words | expected vs heard: good/fair/weak/missing/extra | heard only: good/fair/weak/unclear |
+| Content | key-phrase coverage | semantic score from the AI feedback route, else `null` |
+| Answer | compared with the model answer | the learner's own words; model answer is one suggestion |
+
+The app now uses the flexible chat mode on `/conversation`. The scripted assessment stays in the library (and its
+tests) because it is the right tool when the exercise *is* "say this sentence".
 
 ### Scoring rules (v2, first guesses)
 
@@ -117,6 +134,7 @@ already-parsed `AzureAssessment`, so it is testable with fixtures and reusable b
 | Coverage | matched words + ½ substituted, over expected words |
 | Reliability | not ok when: no speech, no words, coverage < 0.5, or no accuracy score; confidence drops with coverage |
 | Conversation overall | 50% pronunciation + 30% content + 20% fluency (weights renormalised when a score is absent) |
+| Chat overall | same weights, but content is absent unless the AI judged it, so an offline chat is scored on sounds + fluency |
 | Passage overall | word-weighted mean of sentence scores |
 
 All thresholds are marked as first guesses and belong in the calibration work below.
@@ -146,14 +164,18 @@ Pure library (`src/lib/speaking/`, all with `*.test.ts` next to the code):
 - `transcript.ts` — tokenisation, Levenshtein word alignment, coverage, fluency (WPM, articulation rate, pauses,
   fillers, repetitions).
 - `phonemes.ts` — sound statuses, expected→heard confusions, Thai-L1 hints, weakest-sound aggregation.
-- `utterance.ts` — Azure adapter (`assessUtterance`) and reference-free `assessFreeSpeech`.
+- `utterance.ts` — Azure adapter (`assessUtterance`), reference-free `assessFreeSpeech`, and `assessHeardUtterance`
+  for a free answer (unscripted Azure: every heard word, no missing/extra).
 - `passage.ts` — sentence planning (abbreviation-safe), chunking for recording, merge.
-- `conversation.ts` — variant matching, key-phrase coverage, per-turn and whole-conversation report.
+- `conversation.ts` — scripted variant matching and key-phrase coverage (`assessTurn`, `assessConversation`) plus the
+  flexible chat (`assessHeardTurn`, `assessChat`, `curatedSuggestion`).
 - `segments.ts` — `speechSegments` (20 ms frames, noise-floor-relative threshold) and `planTakeChunks`, which cuts a
   long take at the learner's pauses into one chunk per sentence.
 - `scenarios.ts` — four curated bilingual role-plays (café, directions, interview, doctor).
 - `generate.ts` — request validation, system prompt, `CONVERSATION_SCHEMA`, and `parseGeneratedSpec`, which drops
   any key phrase not present in the target **and every variant**, neutralises ครับ/ค่ะ, and rejects incomplete specs.
+  Also `parseFeedbackRequest` / `feedbackSystemPrompt` / `FEEDBACK_SCHEMA` / `parseFeedback` for one answer's
+  tailored suggestion and meaning-based content score.
 - `calibration.ts` — Cohen's kappa, clear-vs-flagged agreement, threshold sweep, best-F1 pick, disagreements.
 
 Recording and drawing:
@@ -166,9 +188,13 @@ Recording and drawing:
 - `src/components/speaking/SpeakingReport.tsx` — score chips, reliability note, tappable word strip, expected/heard
   sounds, `SoundFixes`.
 - `src/components/speaking/PassageReader.tsx` + `/passage` — paste or pick a passage, record once, see every sentence.
-- `src/components/speaking/ConversationCoach.tsx` + `/conversation` — curated situations, optional AI generation,
-  turn-by-turn scoring and a whole-conversation summary.
+- `src/components/speaking/ConversationCoach.tsx` + `/conversation` — "Chat with Melobi": Melobi's questions on the
+  left with voice, the learner's answer as a right-hand bubble with underlined words, a tap-for-detail word sheet,
+  one professional-suggestion card per turn, and a whole-conversation report. Curated situations or an AI-generated
+  one.
 - `src/app/api/conversation/route.ts` — validated generation endpoint, rate-limited, same-origin, 501 without a key.
+- `src/app/api/conversation/feedback/route.ts` — one answer's tailored suggestion + content score; 12/min,
+  same-origin, 501 without a key. When it fails the client keeps the curated suggestion and content stays unscored.
 - Links from `/lab` (SpeakHub) and the More sheet.
 
 Still outstanding (needs a device or real data, not more code):
@@ -178,8 +204,14 @@ Still outstanding (needs a device or real data, not more code):
 2. **Calibration** of the 80/60 bands, the 0.5 coverage gate and the conversation weights on 30–50 teacher-rated
    Thai-L1 recordings. The harness is `tools/calibrate-speaking.ts` (`npm run calibrate:speaking`); see
    `docs/speaking-calibration.md`.
-3. **Classroom pilot** of the conversation content score: does a teacher agree that a key-phrase answer "answers the
-   question"? If not, lower the content weight rather than raising the phrase count.
+3. **Classroom pilot** of the chat content score: does a teacher agree with the AI's meaning-based 0–100 judgment
+   of whether an answer "does the job"? If not, lower the content weight rather than tightening the prompt.
+
+### Presentation rule: English first
+
+Every speaking-assessment surface (report, passage, chat) renders the English being practised as the big line, with
+the Thai support underneath, even when the rest of the app is in Thai. `Bi` takes `lead="en"` for this; the app's
+normal `Bi` still follows the chosen UI language.
 
 ## 6. How to measure it before trusting it
 

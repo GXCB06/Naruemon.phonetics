@@ -40,6 +40,10 @@ export function useReadScore(onResult: (key: number, assessment: AzureAssessment
   /** The text being read (what Azure compares the speech with), and which sentence it is (the caller's key). */
   const textRef = useRef("");
   const keyRef = useRef(0);
+  /** Per-take wording: a conversation answer is not a sentence being read. */
+  const shortRef = useRef<ReadError>(ERRORS.short);
+  const nomatchRef = useRef<ReadError>(ERRORS.nomatch);
+  const minSecRef = useRef(0.6);
   const onResultRef = useRef(onResult);
   useEffect(() => {
     onResultRef.current = onResult;
@@ -69,7 +73,7 @@ export function useReadScore(onResult: (key: number, assessment: AzureAssessment
   const score = useCallback(
     async (raw: Float32Array, sampleRate: number) => {
       const quality = assessQuality(raw, sampleRate);
-      if (raw.length < sampleRate * 0.6) return fail(ERRORS.short);
+      if (raw.length < sampleRate * minSecRef.current) return fail(shortRef.current);
       if (quality.issues.some((i) => i.level === "fail")) return fail(ERRORS.quiet);
       const wav16k = encodeWav(resampleAudio(raw, sampleRate, 16000), 16000);
       try {
@@ -82,11 +86,11 @@ export function useReadScore(onResult: (key: number, assessment: AzureAssessment
         const { assessPronunciation, AzureAssessError } = await import("@/lib/azure/assess");
         try {
           const a = await assessPronunciation({ wav16k, referenceText: textRef.current, token, region });
-          if (a.status !== "Success" || a.words.length === 0) return fail(ERRORS.nomatch);
+          if (a.status !== "Success" || a.words.length === 0) return fail(nomatchRef.current);
           onResultRef.current(keyRef.current, a);
           setPhase("done");
         } catch (e) {
-          fail(e instanceof AzureAssessError && e.code === "no_match" ? ERRORS.nomatch : ERRORS.other);
+          fail(e instanceof AzureAssessError && e.code === "no_match" ? nomatchRef.current : ERRORS.other);
         }
       } catch {
         fail(ERRORS.token);
@@ -114,9 +118,23 @@ export function useReadScore(onResult: (key: number, assessment: AzureAssessment
 
   /** Call from inside the learner's tap: the browser needs that to open the microphone (iOS). */
   const start = useCallback(
-    async (text: string, key: number) => {
+    async (
+      text: string,
+      key: number,
+      opts: {
+        /** Wording for a too-short take (default: "Read the whole sentence"). */
+        short?: ReadError;
+        /** Wording when no speech matched (default: "I didn't hear any speech that matches the sentence"). */
+        nomatch?: ReadError;
+        /** Shortest usable take in seconds (default 0.6). */
+        minSec?: number;
+      } = {},
+    ) => {
       textRef.current = text;
       keyRef.current = key;
+      shortRef.current = opts.short ?? ERRORS.short;
+      nomatchRef.current = opts.nomatch ?? ERRORS.nomatch;
+      minSecRef.current = opts.minSec ?? 0.6;
       setActive(key);
       setError(null);
       setElapsed(0);

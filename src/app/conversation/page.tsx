@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { ConversationCoach } from "@/components/speaking/ConversationCoach";
 
 export const metadata: Metadata = {
-  title: "Conversation — Melobi",
-  description: "Practise a short conversation out loud and get your sounds, content and fluency scored.",
+  title: "Chat with Melobi — Melobi",
+  description: "Answer Melobi out loud in your own words and see your sounds, fluency and a more professional way to say it.",
 };
 
 // The shell is static; the situations, the recording and the scoring live in the browser.
