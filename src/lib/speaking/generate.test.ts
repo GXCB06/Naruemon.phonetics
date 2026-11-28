@@ -107,6 +107,11 @@ describe("parseGeneratedSpec", () => {
       "gen-bank",
     );
     expect(parsed!.title.th).toBe("ที่ธนาคาร");
+    const asked = parseGeneratedSpec(
+      spec({ title: { en: "At the bank", th: "ที่ธนาคารคะ" } }),
+      "gen-bank",
+    );
+    expect(asked!.title.th).toBe("ที่ธนาคาร");
   });
 
   it("rejects broken or incomplete answers", () => {

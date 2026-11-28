@@ -135,7 +135,7 @@ function bilingual(value: unknown, maxChars: number): Bilingual | null {
 
 function neutralThai(th: string): string {
   return th
-    .replace(/\s*(ครับ|ค่ะ)(?=[\s.!?,]|$)/g, "")
+    .replace(/\s*(ครับ|ค่ะ|คะ)(?=[\s.!?,]|$)/g, "")
     .replace(/[ \t]{2,}/g, " ")
     .trim();
 }
