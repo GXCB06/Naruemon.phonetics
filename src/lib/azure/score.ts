@@ -96,6 +96,34 @@ export type AzureCheckState =
  */
 export async function scoreWithAzure(voice: VoiceAnalysis, sentence: Sentence): Promise<AzureCheckState> {
   try {
+    const a = await assessWithAzure(voice.wav16k, sentence.text);
+    if (a.kind !== "ok") return a;
+    const assessment = a.assessment;
+    return {
+      kind: "ok",
+      assessment,
+      aligned: analyzeVoiceAligned(voice, assessment, sentence),
+      pronunciation: pronunciationFrom(assessment),
+      speaking: assessUtterance(assessment, sentence.text),
+    };
+  } catch {
+    return { kind: "error" };
+  }
+}
+
+/** The result of one Azure assessment, without the intonation alignment. */
+export type AzureAssessmentState =
+  | { kind: "ok"; assessment: AzureAssessment }
+  | { kind: "unconfigured" }
+  | { kind: "rate" }
+  | { kind: "error" };
+
+/**
+ * Send one 16 kHz WAV to Azure with a reference text and return the parsed assessment. Shared by the single-sentence
+ * check, long passages and conversation turns. Never throws.
+ */
+export async function assessWithAzure(wav16k: Uint8Array, referenceText: string): Promise<AzureAssessmentState> {
+  try {
     const res = await fetch("/api/speech-token", { method: "POST" });
     if (res.status === 501) return { kind: "unconfigured" };
     if (res.status === 429) return { kind: "rate" };
@@ -105,20 +133,9 @@ export async function scoreWithAzure(voice: VoiceAnalysis, sentence: Sentence): 
 
     const { assessPronunciation, AzureAssessError } = await import("./assess");
     try {
-      const assessment = await assessPronunciation({
-        wav16k: voice.wav16k,
-        referenceText: sentence.text,
-        token,
-        region,
-      });
+      const assessment = await assessPronunciation({ wav16k, referenceText, token, region });
       if (assessment.status !== "Success" || assessment.words.length === 0) return { kind: "error" };
-      return {
-        kind: "ok",
-        assessment,
-        aligned: analyzeVoiceAligned(voice, assessment, sentence),
-        pronunciation: pronunciationFrom(assessment),
-        speaking: assessUtterance(assessment, sentence.text),
-      };
+      return { kind: "ok", assessment };
     } catch (e) {
       void (e instanceof AzureAssessError);
       return { kind: "error" };

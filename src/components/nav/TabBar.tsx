@@ -51,7 +51,7 @@ const TABS: Tab[] = [
   {
     href: "/lab",
     label: { en: "Speak", th: "ฝึกพูด" },
-    match: (p) => p.startsWith("/lab"),
+    match: (p) => p.startsWith("/lab") || p.startsWith("/passage") || p.startsWith("/conversation"),
     icon: icon(
       <>
         <rect x="11" y="3.5" width="10" height="16" rx="5" fill="var(--u1)" />
@@ -158,6 +158,8 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
 
   const links: { href: string; label: { en: string; th: string }; emoji: string }[] = [
     { href: "/me", label: { en: "Profile & sign in", th: "โปรไฟล์และเข้าสู่ระบบ" }, emoji: "👤" },
+    { href: "/passage", label: { en: "Read a passage", th: "อ่านเป็นเรื่อง" }, emoji: "📄" },
+    { href: "/conversation", label: { en: "Conversation", th: "บทสนทนา" }, emoji: "💬" },
     { href: "/ipa", label: { en: "IPA practice", th: "ฝึกถอดเสียง IPA" }, emoji: "ə" },
     { href: "/welcome", label: { en: "How Melobi works", th: "Melobi ใช้งานยังไง" }, emoji: "📖" },
     { href: "/mic-check", label: { en: "Mic check", th: "เช็กไมค์" }, emoji: "🎙️" },

@@ -12,14 +12,14 @@ across speaking, drawing and listening.
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 714 unit tests
+npm test           # 762 unit tests
 npm run lint && npx tsc --noEmit && npm run build
 npm run samples    # regenerate the synthetic test recordings in public/samples
 ```
 
 Environment variables live in `.env.local` (see `.env.example`): Supabase URL/anon key, `AZURE_SPEECH_KEY` /
-`AZURE_SPEECH_REGION`, and a Gemini or Anthropic key for Ask Myna. Everything except sign-in, Azure scoring and the AI
-tip works without any of them.
+`AZURE_SPEECH_REGION`, and a Gemini or Anthropic key for the AI features (Ask Myna, handwriting reading, translation,
+conversation generation). Everything except sign-in, Azure scoring and the AI tip works without any of them.
 
 ## What's in the app
 
@@ -34,6 +34,9 @@ tip works without any of them.
 | Recording quality checks (too quiet, clipping, noisy room) | `src/lib/audio/quality.ts` |
 | Azure token route, pronunciation assessment, syllable alignment, IPA layer | `src/app/api/speech-token/`, `src/lib/azure/` |
 | Speaking assessment v2: expected vs heard sounds, Thai-L1 hints, passages, conversation turns | `src/lib/speaking/`, `docs/speaking-assessment-v2.md` |
+| Long-passage reader (one take, per-sentence report) | `/passage`, `src/components/speaking/PassageReader.tsx` |
+| Conversation coach (curated + optional AI situations) | `/conversation`, `src/components/speaking/ConversationCoach.tsx` |
+| Calibration harness for the speaking bands | `tools/calibrate-speaking.ts`, `docs/speaking-calibration.md` |
 | Optional Azure check in Shadow it and the Speak screen | `src/components/azure/PronunciationCheck.tsx` |
 | Supabase auth, attempt sync, skill mastery, progress screen | `src/lib/attempts/`, `src/lib/progress/`, `supabase/migrations/` |
 | PWA manifest, service worker and install prompt | `src/app/manifest.ts`, `public/sw.js`, `src/components/pwa/` |

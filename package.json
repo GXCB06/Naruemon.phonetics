@@ -14,6 +14,7 @@
     "build:lessons": "node tools/build-lessons.ts",
     "build:ipa-practice": "node tools/build-ipa-practice.ts",
     "compare:readers": "node tools/compare-readers.ts",
+    "calibrate:speaking": "node tools/calibrate-speaking.ts",
     "build:ipa-sounds": "node tools/make-ipa-sounds.ts",
     "build:tts": "node tools/make-tts.ts",
     "build:variants": "node tools/make-variants.ts",

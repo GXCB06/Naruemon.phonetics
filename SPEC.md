@@ -7,7 +7,7 @@ Read this file first, then `AGENTS.md` (rules), then the code. Background readin
 Status on 2026-11-13: **Phases 0a–3 are largely built** — course path, 13 lessons + a mixed review lesson, lesson player
 (Hear it, Find the peak, Draw it, Shadow it, Match pairs, Build the tune, Meaning match), Speak screen, IPA practice, My
 Progress, Supabase sync, Azure token/assessment/alignment/IPA layer, TTS references, PWA shell with a service worker, and
-CI. 714 unit tests, lint/type-check/build clean. Remaining gaps are listed at the end of this section.
+CI. 762 unit tests, lint/type-check/build clean. Remaining gaps are listed at the end of this section.
 The biggest unfinished work is **real-recording calibration** (A1/A2 below).
 
 Known gaps (2026-11-13):
@@ -20,7 +20,8 @@ Known gaps (2026-11-13):
 - **Spaced repetition** (`ts-fsrs`, `skill_mastery.next_review_at`) is not wired.
 - **XP, streaks and lesson progress are device-local.** `profiles`, `xp_events` and `weekly_summaries` exist but are unused,
   so XP does not follow a learner across devices.
-- **AI weekly summary** is not built (`weekly_summaries` unused). “Ask Myna” is the only AI feature.
+- **AI weekly summary** is not built (`weekly_summaries` unused). AI is used for Ask Myna, handwritten-IPA reading,
+  translation, and optional conversation generation.
 - **Before/after audio** is not stored; the Speak screen offers “you next to the model” playback but no history.
 - Azure's pronunciation check is **optional** in Shadow it and the Speak screen (the learner taps a button). It is not run
   automatically, to keep the free tier and privacy predictable.
@@ -80,7 +81,7 @@ Node 26).
 ```bash
 npm install
 npm run dev            # http://localhost:3000
-npm test               # 714 tests
+npm test               # 762 tests
 npm run lint && npx tsc --noEmit && npm run build
 npm run samples        # regenerate public/samples/*.wav + index.json
 npm run pitch:export -- <wav-dir> <out-dir>   # pitch-tracker test, step 1 (see README)
@@ -140,14 +141,24 @@ span; thought groups are split at the longest pauses (fallback: even split + pau
 | `phonemes.ts` | sound statuses, expected→heard confusions, Thai-L1 hints, weakest-sound aggregation |
 | `utterance.ts` | `assessUtterance(assessment, expectedText)` (Azure adapter) and `assessFreeSpeech(words)` (no pronunciation claim without a reference) |
 | `passage.ts` | `planPassage`, `chunkPassage` (record ≤30 s at a time), `mergePassage` |
+| `segments.ts` | `speechSegments` (pause finding) and `planTakeChunks` (cut a long take into one chunk per sentence) |
 | `conversation.ts` | `assessTurn` (target + variants + key phrases), `assessConversation` (50% pronunciation / 30% content / 20% fluency) |
+| `scenarios.ts` | four curated bilingual role-plays used offline |
+| `generate.ts` | AI prompt, `CONVERSATION_SCHEMA`, and `parseGeneratedSpec` (validates turns, drops unsafe key phrases) |
+| `calibration.ts` | Cohen's kappa, clear-vs-flagged agreement, threshold sweep, best-F1 pick, disagreements |
+
+Long-form recording lives in `src/lib/azure/longform.ts` (`scoreLongTake`: trim → gain → 16 kHz → pause-cut → one Azure call per
+sentence → `mergePassage`). The UI is `/passage` (`PassageReader`) and `/conversation` (`ConversationCoach`), both linked from
+`/lab` and the More sheet. The calibration harness is `tools/calibrate-speaking.ts` (`npm run calibrate:speaking`), documented in
+`docs/speaking-calibration.md`.
 
 **Licence decision:** OpenPronounce (the self-hosted phoneme assessor) is **AGPL-3.0** from 0.5 on; releases 0.1–0.4 stay
 MIT. It is not vendored, and its models are not shipped. It is used as a design/benchmark reference only. See
 `docs/speaking-assessment-v2.md` for the research, the limits and the calibration plan.
 
-**Not built yet:** continuous (>30 s) recording, the LLM conversation generator, the word-colouring UI, and the
-teacher-rated calibration that would justify moving the 80/60 bands and the conversation weights.
+**Still outstanding:** real-device verification of the 120 s passage and the conversation flow, and the teacher-rated
+calibration that would justify moving the 80/60 bands and the conversation weights. Azure continuous (>30 s) recognition is
+not implemented; the shipped path records once and cuts at the learner's pauses.
 
 ---
 

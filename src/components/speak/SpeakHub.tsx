@@ -81,6 +81,36 @@ export function SpeakHub() {
           <Bi text={{ en: "SURPRISE ME", th: "สุ่มให้ฉัน" }} className="items-start leading-tight" subClassName="text-white/80" />
         </button>
 
+        <section className="flex flex-col gap-3">
+          <h2 className="text-sm font-black uppercase tracking-wider text-muted">
+            <Bi text={{ en: "Longer speaking", th: "พูดแบบยาวขึ้น" }} />
+          </h2>
+          <div className="grid grid-cols-2 gap-3">
+            <Link href="/passage" className="pick flex flex-col items-start gap-1 px-4 py-3 text-left">
+              <span aria-hidden className="text-2xl">
+                📄
+              </span>
+              <span className="font-black">
+                <Bi text={{ en: "Read a passage", th: "อ่านเป็นเรื่อง" }} subClassName="hidden" />
+              </span>
+              <span className="text-xs font-bold text-muted">
+                <Bi text={{ en: "One take, every sentence marked", th: "อัดครั้งเดียว ได้ผลทุกประโยค" }} subClassName="hidden" />
+              </span>
+            </Link>
+            <Link href="/conversation" className="pick flex flex-col items-start gap-1 px-4 py-3 text-left">
+              <span aria-hidden className="text-2xl">
+                💬
+              </span>
+              <span className="font-black">
+                <Bi text={{ en: "Conversation", th: "บทสนทนา" }} subClassName="hidden" />
+              </span>
+              <span className="text-xs font-bold text-muted">
+                <Bi text={{ en: "Answer out loud, get scored", th: "ตอบออกเสียง แล้วได้คะแนน" }} subClassName="hidden" />
+              </span>
+            </Link>
+          </div>
+        </section>
+
         {SPEAK_GROUPS.map((g) => (
           <section key={g.title.en} className="flex flex-col gap-3">
             <h2 className="text-sm font-black uppercase tracking-wider text-muted">

@@ -1,6 +1,6 @@
 # Speaking assessment v2 — research and design
 
-Status: first slice implemented (`src/lib/speaking/`). No UI yet, by request.
+Status: core library, long-passage reader, conversation coach and the calibration harness are implemented. Device verification and real teacher-rated recordings are still outstanding.
 
 ## 1. The question we are answering
 
@@ -60,7 +60,7 @@ benchmark harness. The shipped path stays Azure Pronunciation Assessment + our o
 | Reliability gate with reasons | A bad take must not produce a confident score | `speaking/utterance.ts` |
 | Free speech = segments + fluency, never "mispronounced" without a reference | Avoids false claims | `speaking/utterance.ts` (`assessFreeSpeech`) |
 | Passage = sentences/segments aggregated, not one number | Long reads need local diagnosis | `speaking/passage.ts` |
-| Calibrate against human ratings before trusting a score | Thresholds are guesses until measured | roadmap, `docs/speaking-assessment-v2.md` §6 |
+| Calibrate against human ratings before trusting a score | Thresholds are guesses until measured | `tools/calibrate-speaking.ts`, `docs/speaking-calibration.md` |
 
 ### What we deliberately do not copy
 
@@ -86,8 +86,12 @@ benchmark harness. The shipped path stays Azure Pronunciation Assessment + our o
         │ utterance.ts   one answer: words + sounds + reliability│
         │ phonemes.ts    statuses, Thai-L1 hints, weakest sounds │
         │ transcript.ts  tokenise, align expected↔heard, fluency │
+        │ segments.ts    pause finding → one chunk per sentence  │
         │ passage.ts     plan → chunks → merge                  │
         │ conversation.ts turn spec → content coverage → report │
+        │ scenarios.ts   curated role-plays (offline fallback)  │
+        │ generate.ts    prompt, schema, validation for AI turns│
+        │ calibration.ts kappa, threshold sweep, disagreement   │
         └────────────────────────────────────────────────────────┘
 ```
 
@@ -136,35 +140,61 @@ The list is intentionally small and testable. Add rules only with a failing exam
 
 ## 5. What this slice implements
 
-- `src/lib/speaking/types.ts` — provider-agnostic report types.
-- `src/lib/speaking/transcript.ts` — tokenisation, Levenshtein word alignment, coverage, fluency
-  (WPM, articulation rate, pauses, fillers, repetitions).
-- `src/lib/speaking/phonemes.ts` — sound statuses, expected→heard confusions, Thai-L1 hints, weakest-sound
-  aggregation.
-- `src/lib/speaking/utterance.ts` — Azure adapter (`assessUtterance`) and reference-free `assessFreeSpeech`.
-- `src/lib/speaking/passage.ts` — sentence planning (abbreviation-safe), chunking for recording, merge.
-- `src/lib/speaking/conversation.ts` — variant matching, key-phrase coverage, per-turn and whole-conversation report.
-- Tests for every module (`*.test.ts` next to the code).
+Pure library (`src/lib/speaking/`, all with `*.test.ts` next to the code):
 
-Not in this slice (next):
+- `types.ts` — provider-agnostic report types.
+- `transcript.ts` — tokenisation, Levenshtein word alignment, coverage, fluency (WPM, articulation rate, pauses,
+  fillers, repetitions).
+- `phonemes.ts` — sound statuses, expected→heard confusions, Thai-L1 hints, weakest-sound aggregation.
+- `utterance.ts` — Azure adapter (`assessUtterance`) and reference-free `assessFreeSpeech`.
+- `passage.ts` — sentence planning (abbreviation-safe), chunking for recording, merge.
+- `conversation.ts` — variant matching, key-phrase coverage, per-turn and whole-conversation report.
+- `segments.ts` — `speechSegments` (20 ms frames, noise-floor-relative threshold) and `planTakeChunks`, which cuts a
+  long take at the learner's pauses into one chunk per sentence.
+- `scenarios.ts` — four curated bilingual role-plays (café, directions, interview, doctor).
+- `generate.ts` — request validation, system prompt, `CONVERSATION_SCHEMA`, and `parseGeneratedSpec`, which drops
+  any key phrase not present in the target **and every variant**, neutralises ครับ/ค่ะ, and rejects incomplete specs.
+- `calibration.ts` — Cohen's kappa, clear-vs-flagged agreement, threshold sweep, best-F1 pick, disagreements.
 
-1. **Continuous recording.** Azure's single-shot recognition stops at ~30 s. Record chunk by chunk from
-   `chunkPassage`, or move to continuous recognition and verify it against real takes. Do not ship unverified
-   continuous scoring.
-2. **Conversation generation.** The spec type is ready; the LLM turn generator and the chat UI are not.
-3. **UI.** Word colouring, sound chips, passage progress.
-4. **Calibration.** 20–50 Thai-L1 takes rated by a teacher, then set thresholds from the data.
+Recording and drawing:
+
+- `src/lib/azure/score.ts` — `assessWithAzure(wav16k, referenceText)` shared by every mode; `scoreWithAzure` keeps
+  the intonation alignment for the single-sentence check.
+- `src/lib/azure/longform.ts` — `scoreLongTake`: trim → make-up gain → resample to 16 kHz → cut at pauses → one Azure
+  call per sentence → `mergePassage`. Returns the whole-take playback and per-sentence parts.
+- `src/components/speaking/useLongTake.ts` — 120 s recorder, mic gate, progress, playback URL.
+- `src/components/speaking/SpeakingReport.tsx` — score chips, reliability note, tappable word strip, expected/heard
+  sounds, `SoundFixes`.
+- `src/components/speaking/PassageReader.tsx` + `/passage` — paste or pick a passage, record once, see every sentence.
+- `src/components/speaking/ConversationCoach.tsx` + `/conversation` — curated situations, optional AI generation,
+  turn-by-turn scoring and a whole-conversation summary.
+- `src/app/api/conversation/route.ts` — validated generation endpoint, rate-limited, same-origin, 501 without a key.
+- Links from `/lab` (SpeakHub) and the More sheet.
+
+Still outstanding (needs a device or real data, not more code):
+
+1. **Device verification** of the quiet-take path, mic-check readout, a 120 s passage on an iPad, and a full
+   conversation. The chunk-after-recording path is shipped; Azure continuous (>30 s) recognition is not.
+2. **Calibration** of the 80/60 bands, the 0.5 coverage gate and the conversation weights on 30–50 teacher-rated
+   Thai-L1 recordings. The harness is `tools/calibrate-speaking.ts` (`npm run calibrate:speaking`); see
+   `docs/speaking-calibration.md`.
+3. **Classroom pilot** of the conversation content score: does a teacher agree that a key-phrase answer "answers the
+   question"? If not, lower the content weight rather than raising the phrase count.
 
 ## 6. How to measure it before trusting it
 
 1. Collect 30–50 recordings from the target class (consent, no audio stored by default).
 2. Have two teachers mark each word: clear / unclear / not said, and each flagged sound: right / wrong.
-3. Compare:
-   - our word status vs teacher status (agreement, Cohen's κ),
-   - our weakest sounds vs teacher-flagged sounds (precision/recall),
-   - conversation content score vs teacher judgement of whether the answer was adequate.
-4. Only then fix the bands (80/60, coverage 0.5, conversation weights).
-5. Keep the OpenPronounce benchmark as a **local** reference point: its published Pearson 0.79 is the bar for a
+3. Score the same takes in the app, then save one JSON file per take (format in
+   `tools/calibrate-speaking.ts`) under `recordings/speaking-calibration/`.
+4. Run `npm run calibrate:speaking`. It prints:
+   - agreement and Cohen's κ on clear vs flagged,
+   - a precision/recall/F1 sweep over word-accuracy cutoffs,
+   - the best-F1 cutoff and the words the app and the teacher disagree on.
+5. Only then change the bands (80/60, coverage 0.5, conversation weights). Re-check a change on a second batch
+   before shipping it; F1 is the default selection metric because a missed weak word costs the learner more than a
+   false alarm.
+6. Keep the OpenPronounce benchmark as a **local** reference point: its published Pearson 0.79 is the bar for a
    phoneme-level scorer, not a number to quote as ours.
 
 ## 7. Why not just use OpenPronounce?
