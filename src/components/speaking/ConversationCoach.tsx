@@ -448,7 +448,7 @@ function Chat({ spec, onLeave, feedbackOn }: { spec: ConversationSpec; onLeave: 
             </div>
           )}
 
-          <div ref={endRef} />
+          <div ref={endRef} className="scroll-mb-40" />
         </div>
 
         <div className="sticky bottom-0 z-10 -mx-4 mt-auto bg-gradient-to-t from-bg via-bg/95 to-bg/0 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
