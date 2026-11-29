@@ -18,12 +18,11 @@ import { loadMicProfile } from "@/components/mic/micProfile";
 import { MynaBot } from "@/components/mascot/MynaBot";
 import { Immersive } from "@/components/nav/TabBar";
 import { useReadScore } from "@/components/read/useReadScore";
-import { speakSentence } from "@/components/read/tts";
 import { micGate, type GateReason } from "@/lib/audio/micProfile";
 import type { AzureAssessment } from "@/lib/azure/parse";
 import type { Bilingual } from "@/lib/intonation/types";
-import { tokenize } from "@/lib/read/text";
-import { assessChat, assessHeardTurn } from "@/lib/speaking/conversation";
+import { soundOf } from "@/lib/ipa/sounds";
+import { assessChat, assessHeardTurn, practiceItems } from "@/lib/speaking/conversation";
 import { SCENARIOS } from "@/lib/speaking/scenarios";
 import type {
   ChatFeedback,
@@ -31,9 +30,11 @@ import type {
   ConversationSpec,
   ConversationTurnSpec,
   HeardWordFeedback,
+  PracticeItem,
   ProfessionalSuggestion,
 } from "@/lib/speaking/types";
 import { ReliabilityNote, SOUND_DOT, SoundFixes, STATUS_WORD, WORD_TONE } from "./SpeakingReport";
+import { useVoice, type Voice } from "./useVoice";
 
 const MAX_TOPIC = 120;
 
@@ -208,7 +209,9 @@ function Chat({ spec, onLeave, feedbackOn }: { spec: ConversationSpec; onLeave: 
   const [gate, setGate] = useState<GateReason | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [picked, setPicked] = useState<{ turn: number; word: number } | null>(null);
-  const [speaking, setSpeaking] = useState<string | null>(null);
+  /** The 16 kHz WAV Azure scored, keyed by turn id. Kept in memory only; never uploaded or stored. */
+  const [audios, setAudios] = useState<Record<string, Uint8Array>>({});
+  const voice = useVoice();
 
   const specRef = useRef(spec);
   useEffect(() => {
@@ -218,17 +221,7 @@ function Chat({ spec, onLeave, feedbackOn }: { spec: ConversationSpec; onLeave: 
   useEffect(() => {
     feedbackOnRef.current = feedbackOn;
   });
-  const stopSpeech = useRef<(() => void) | null>(null);
-  const speechToken = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
-
-  useEffect(
-    () => () => {
-      speechToken.current++;
-      stopSpeech.current?.();
-    },
-    [],
-  );
 
   /** Replace the curated suggestion with one tailored to what the learner actually said. Failures keep the curated one. */
   const improve = useCallback(async (index: number, turnSpec: ConversationTurnSpec, heard: string) => {
@@ -266,7 +259,7 @@ function Chat({ spec, onLeave, feedbackOn }: { spec: ConversationSpec; onLeave: 
   }, []);
 
   const onResult = useCallback(
-    (index: number, assessment: AzureAssessment) => {
+    (index: number, assessment: AzureAssessment, wav: Uint8Array) => {
       const turnSpec = specRef.current.turns[index];
       if (!turnSpec) return;
       const feedback = assessHeardTurn(turnSpec, assessment);
@@ -275,6 +268,7 @@ function Chat({ spec, onLeave, feedbackOn }: { spec: ConversationSpec; onLeave: 
         next[index] = feedback;
         return next;
       });
+      setAudios((prev) => ({ ...prev, [turnSpec.id]: wav }));
       if (feedbackOnRef.current && feedback.heard) void improve(index, turnSpec, feedback.heard);
     },
     [improve],
@@ -297,12 +291,15 @@ function Chat({ spec, onLeave, feedbackOn }: { spec: ConversationSpec; onLeave: 
 
   const record = () => {
     if (!turn) return;
+    voice.stop();
+    setPicked(null);
     const d = micGate(loadMicProfile(), null, Date.now());
     if (d.need && d.reason) setGate(d.reason);
     else void score.start("", current, { short: CHAT_ERRORS.short, nomatch: CHAT_ERRORS.nomatch, minSec: 0.25 });
   };
 
   const next = () => {
+    voice.stop();
     score.reset();
     setShowHint(false);
     setPicked(null);
@@ -311,34 +308,28 @@ function Chat({ spec, onLeave, feedbackOn }: { spec: ConversationSpec; onLeave: 
   };
 
   const restart = () => {
+    voice.stop();
     score.reset();
     setTurns(spec.turns.map(() => null));
+    setAudios({});
     setCurrent(0);
     setShowHint(false);
     setPicked(null);
     setShowReport(false);
   };
 
-  const speak = (id: string, text: string) => {
-    if (speaking === id) {
-      speechToken.current++;
-      stopSpeech.current?.();
-      stopSpeech.current = null;
-      setSpeaking(null);
-      return;
-    }
-    const token = ++speechToken.current;
-    stopSpeech.current?.();
-    setSpeaking(id);
-    stopSpeech.current = speakSentence(text, tokenize(text), {
-      rate: 0.92,
-      onWord: () => undefined,
-      onEnd: () => {
-        if (speechToken.current !== token) return;
-        setSpeaking(null);
-        stopSpeech.current = null;
-      },
-    });
+  /** One voice at a time: tapping what is already playing stops it. */
+  const isPlaying = (id: string) => voice.playing?.id === id;
+
+  const say = (id: string, text: string, slow = false) => {
+    if (isPlaying(id)) voice.stop();
+    else voice.playSentence(id, text, slow ? 0.68 : 0.92);
+  };
+
+  const hearTake = (id: string, wav: Uint8Array | undefined, startSec: number | null = null, endSec: number | null = null) => {
+    if (!wav) return;
+    if (isPlaying(id)) voice.stop();
+    else voice.playTake(id, wav, startSec, endSec);
   };
 
   if (showReport) {
@@ -347,7 +338,17 @@ function Chat({ spec, onLeave, feedbackOn }: { spec: ConversationSpec; onLeave: 
         <Immersive />
         <TopBar progress={progress} streak={streak} />
         <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 px-4 pb-6 pt-4">
-          <ChatSummary report={report} onAgain={restart} onLeave={onLeave} onBack={() => setShowReport(false)} />
+          <ChatSummary
+            report={report}
+            audios={audios}
+            voice={voice}
+            onAgain={restart}
+            onLeave={onLeave}
+            onBack={() => {
+              voice.stop();
+              setShowReport(false);
+            }}
+          />
         </main>
       </>
     );
@@ -376,7 +377,10 @@ function Chat({ spec, onLeave, feedbackOn }: { spec: ConversationSpec; onLeave: 
             <button
               type="button"
               className="rounded-xl px-2 py-1 text-sm font-extrabold text-muted hover:bg-line"
-              onClick={() => setShowReport(true)}
+              onClick={() => {
+                voice.stop();
+                setShowReport(true);
+              }}
             >
               <Bi lead="en" text={{ en: "Finish", th: "จบ" }} subClassName="hidden" />
             </button>
@@ -401,12 +405,13 @@ function Chat({ spec, onLeave, feedbackOn }: { spec: ConversationSpec; onLeave: 
           <IntroBubble />
           {spec.turns.slice(0, current + 1).map((t, i) => {
             const fb = turns[i];
+            const audio = audios[t.id] ?? null;
             return (
               <div key={t.id} className="flex flex-col gap-2">
                 <MelobiBubble
                   prompt={t.prompt}
-                  speaking={speaking === t.id}
-                  onSpeak={() => speak(t.id, t.prompt.en)}
+                  speaking={isPlaying(t.id)}
+                  onSpeak={() => say(t.id, t.prompt.en)}
                   hint={i === current && !fb ? (t.hint ?? null) : null}
                   showHint={showHint}
                   onHint={() => setShowHint(true)}
@@ -418,12 +423,17 @@ function Chat({ spec, onLeave, feedbackOn }: { spec: ConversationSpec; onLeave: 
                       picked={picked?.turn === i ? picked.word : null}
                       onPick={(word) => setPicked((p) => (p?.turn === i && p.word === word ? null : { turn: i, word }))}
                       onRetry={i === current ? record : undefined}
+                      hearing={isPlaying(`take-${t.id}`)}
+                      onHear={audio ? () => hearTake(`take-${t.id}`, audio) : undefined}
                     />
                     <SuggestionCard
                       suggestion={fb.suggestion}
-                      speaking={speaking === `s-${t.id}`}
-                      onSpeak={() => speak(`s-${t.id}`, fb.suggestion.text)}
+                      playing={isPlaying(`s-${t.id}`)}
+                      slowPlaying={isPlaying(`ss-${t.id}`)}
+                      onPlay={() => say(`s-${t.id}`, fb.suggestion.text)}
+                      onPlaySlow={() => say(`ss-${t.id}`, fb.suggestion.text, true)}
                     />
+                    <PracticeList items={practiceItems([fb])} audios={audios} voice={voice} idPrefix={t.id} />
                   </>
                 )}
               </div>
@@ -508,7 +518,14 @@ function Chat({ spec, onLeave, feedbackOn }: { spec: ConversationSpec; onLeave: 
         }}
       />
 
-      {pickedWord && <WordSheet word={pickedWord} onClose={() => setPicked(null)} />}
+      {pickedWord && picked && (
+        <WordSheet
+          word={pickedWord}
+          take={audios[spec.turns[picked.turn]?.id ?? ""] ?? null}
+          voice={voice}
+          onClose={() => setPicked(null)}
+        />
+      )}
     </>
   );
 }
@@ -580,12 +597,18 @@ function LearnerBubble({
   picked = null,
   onPick,
   onRetry,
+  hearing = false,
+  onHear,
   interactive = true,
 }: {
   feedback: ChatTurnFeedback;
   picked?: number | null;
   onPick?: (index: number) => void;
   onRetry?: () => void;
+  /** True while this take is playing. */
+  hearing?: boolean;
+  /** Play the learner's own take, when the caller kept the audio. */
+  onHear?: () => void;
   interactive?: boolean;
 }) {
   const lang = useLang();
@@ -626,12 +649,34 @@ function LearnerBubble({
           <MiniScore label={{ en: "Sounds", th: "เสียง" }} value={u.accuracy} />
           <MiniScore label={{ en: "Fluency", th: "ความลื่นไหล" }} value={u.fluency} />
           {feedback.contentScore !== null && <MiniScore label={{ en: "Content", th: "เนื้อหา" }} value={feedback.contentScore} />}
+          {onHear && (
+            <button
+              type="button"
+              onClick={onHear}
+              aria-pressed={hearing}
+              aria-label={hearing ? "Stop your answer" : "Hear your answer"}
+              className="inline-flex min-h-8 items-center gap-1 rounded-lg px-1.5 text-xs font-extrabold text-accent hover:bg-card"
+            >
+              <SpeakerIcon playing={hearing} />
+              <Bi lead="en" text={{ en: hearing ? "Stop" : "Hear mine", th: hearing ? "หยุด" : "ฟังของฉัน" }} />
+            </button>
+          )}
           {onRetry && (
             <button type="button" onClick={onRetry} className="ml-auto text-xs font-extrabold text-accent hover:underline">
               <Bi lead="en" text={{ en: "Say it again", th: "พูดอีกครั้ง" }} />
             </button>
           )}
         </div>
+        {feedback.answerTip && (
+          <div className="mt-1.5 rounded-lg bg-card px-2 py-1">
+            <p className="text-[0.65rem] font-black uppercase tracking-wide text-accent">
+              <Bi lead="en" text={{ en: "Next time", th: "ครั้งต่อไป" }} />
+            </p>
+            <p className="text-xs font-semibold">
+              <Bi lead="en" text={feedback.answerTip} subClassName="text-muted" />
+            </p>
+          </div>
+        )}
         {u.reliability.reasons.length > 0 && !u.reliability.ok && (
           <p className="mt-1 text-xs font-semibold text-bad">
             <Bi lead="en" text={u.reliability.reasons[0]} />
@@ -644,12 +689,16 @@ function LearnerBubble({
 
 function SuggestionCard({
   suggestion,
-  speaking = false,
-  onSpeak,
+  playing = false,
+  slowPlaying = false,
+  onPlay,
+  onPlaySlow,
 }: {
   suggestion: ProfessionalSuggestion;
-  speaking?: boolean;
-  onSpeak?: () => void;
+  playing?: boolean;
+  slowPlaying?: boolean;
+  onPlay?: () => void;
+  onPlaySlow?: () => void;
 }) {
   return (
     <div className="flex justify-end pl-8">
@@ -657,19 +706,32 @@ function SuggestionCard({
         <p className="text-[0.7rem] font-black uppercase tracking-wider text-accent">
           <Bi lead="en" text={{ en: "One good way to say it", th: "อีกวิธีที่พูดได้ดี" }} />
         </p>
-        <div className="mt-1 flex items-start gap-2">
-          <p lang="en" className="min-w-0 flex-1 text-base font-bold leading-snug">
-            {suggestion.text}
-          </p>
-          {onSpeak && (
+        <p lang="en" className="mt-1 text-base font-bold leading-snug">
+          {suggestion.text}
+        </p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          {onPlay && (
             <button
               type="button"
-              onClick={onSpeak}
-              aria-pressed={speaking}
-              aria-label={speaking ? "Stop the suggestion" : "Hear the suggestion"}
-              className="shrink-0 rounded-lg p-1 text-accent hover:bg-accent-soft"
+              onClick={onPlay}
+              aria-pressed={playing}
+              aria-label={playing ? "Stop the suggestion" : "Hear the suggestion"}
+              className="inline-flex min-h-8 items-center gap-1 rounded-lg px-1.5 text-xs font-extrabold text-accent hover:bg-accent-soft"
             >
-              <SpeakerIcon playing={speaking} />
+              <SpeakerIcon playing={playing} />
+              <Bi lead="en" text={{ en: playing ? "Stop" : "Hear", th: playing ? "หยุด" : "ฟัง" }} />
+            </button>
+          )}
+          {onPlaySlow && (
+            <button
+              type="button"
+              onClick={onPlaySlow}
+              aria-pressed={slowPlaying}
+              aria-label={slowPlaying ? "Stop the slow version" : "Hear it slowly"}
+              className="inline-flex min-h-8 items-center gap-1 rounded-lg px-1.5 text-xs font-extrabold text-accent hover:bg-accent-soft"
+            >
+              <SpeakerIcon playing={slowPlaying} />
+              <Bi lead="en" text={{ en: slowPlaying ? "Stop" : "Slow", th: slowPlaying ? "หยุด" : "ช้า ๆ" }} />
             </button>
           )}
         </div>
@@ -686,8 +748,132 @@ function SuggestionCard({
   );
 }
 
-function MiniScore({ label, value }: { label: Bilingual; value: number | null }) {
+/** The lesson sound table spells the R sound "r"; Azure reports it as "ɹ". */
+function soundAlias(ipa: string): string {
+  return ipa === "ɹ" ? "r" : ipa;
+}
+
+/** True when the app has a key word or a recording for this symbol (ɚ/ɝ and the stress mark have none). */
+function soundPlayable(ipa: string): boolean {
+  const sound = soundOf(soundAlias(ipa));
+  return !!sound && sound.kind !== "mark";
+}
+
+/**
+ * A short practice list for one turn or the whole chat: the learner's own word, a model word, and the sound that went
+ * wrong. Collapsed by default so a chat turn stays readable.
+ */
+function PracticeList({
+  items,
+  audios,
+  voice,
+  idPrefix,
+  className = "",
+}: {
+  items: PracticeItem[];
+  /** The take each turn came from, keyed by turn id. */
+  audios: Record<string, Uint8Array>;
+  voice: Voice;
+  idPrefix: string;
+  className?: string;
+}) {
+  if (items.length === 0) return null;
   return (
+    <details className={`rounded-2xl border-2 border-line bg-card px-3 py-2 ${className}`}>
+      <summary className="cursor-pointer text-xs font-black uppercase tracking-wider text-accent">
+        <Bi lead="en" text={{ en: "Practise these words", th: "ฝึกคำเหล่านี้" }} />
+      </summary>
+      <ul className="mt-2 flex flex-col gap-2">
+        {items.map((item) => (
+          <PracticeRow
+            key={`${item.turnId}-${item.word.index}`}
+            item={item}
+            audio={audios[item.turnId] ?? null}
+            voice={voice}
+            idPrefix={idPrefix}
+          />
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function PracticeRow({
+  item,
+  audio,
+  voice,
+  idPrefix,
+}: {
+  item: PracticeItem;
+  audio: Uint8Array | null;
+  voice: Voice;
+  idPrefix: string;
+}) {
+  const id = `p-${idPrefix}-${item.word.index}`;
+  const playing = (which: string) => voice.playing?.id === which;
+  const { word, sound } = item;
+  const hasTiming = word.startSec !== null && word.endSec !== null;
+  const hint =
+    word.hints[0] ??
+    sound?.hint ?? {
+      en: `Say “${word.text}” slowly, then at normal speed.`,
+      th: `พูด “${word.text}” ช้า ๆ แล้วค่อยพูดด้วยความเร็วปกติ`,
+    };
+  return (
+    <li className="flex flex-col gap-1 rounded-xl bg-bg px-2 py-1.5">
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className={`text-lg font-black underline decoration-2 underline-offset-4 ${WORD_TONE[word.status]}`}>{word.text}</span>
+        {sound && <span className="ipa text-sm font-bold text-muted">/{sound.expected}/</span>}
+        <span className="text-[0.65rem] font-extrabold uppercase tracking-wide text-muted">
+          <Bi lead="en" text={STATUS_WORD[word.status]} />
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {audio && hasTiming && (
+          <button
+            type="button"
+            onClick={() => (playing(`${id}-mine`) ? voice.stop() : voice.playTake(`${id}-mine`, audio, word.startSec, word.endSec))}
+            aria-pressed={playing(`${id}-mine`)}
+            aria-label={`Hear your ${word.text}`}
+            className="inline-flex min-h-8 items-center gap-1 rounded-lg border-2 border-line px-1.5 text-xs font-extrabold text-accent hover:bg-card"
+          >
+            <SpeakerIcon playing={playing(`${id}-mine`)} />
+            <span lang="en">Mine</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => (playing(`${id}-model`) ? voice.stop() : voice.playWord(`${id}-model`, word.text, 0.7))}
+          aria-pressed={playing(`${id}-model`)}
+          aria-label={`Hear the model ${word.text}`}
+          className="inline-flex min-h-8 items-center gap-1 rounded-lg border-2 border-line px-1.5 text-xs font-extrabold text-accent hover:bg-card"
+        >
+          <SpeakerIcon playing={playing(`${id}-model`)} />
+          <span lang="en">Model</span>
+        </button>
+        {sound && soundPlayable(sound.expected) && (
+          <button
+            type="button"
+            onClick={() => (playing(`${id}-sound`) ? voice.stop() : voice.playSound(`${id}-sound`, soundAlias(sound.expected)))}
+            aria-pressed={playing(`${id}-sound`)}
+            aria-label={`Hear the sound /${sound.expected}/`}
+            className="inline-flex min-h-8 items-center gap-1 rounded-lg border-2 border-line px-1.5 text-xs font-extrabold text-accent hover:bg-card"
+          >
+            <SpeakerIcon playing={playing(`${id}-sound`)} />
+            <span className="ipa">/{sound.expected}/</span>
+          </button>
+        )}
+      </div>
+      {hint && (
+        <p className="text-xs font-semibold text-muted">
+          <Bi lead="en" text={hint} subClassName="text-muted/80" />
+        </p>
+      )}
+    </li>
+  );
+}
+
+function MiniScore({ label, value }: { label: Bilingual; value: number | null }) {  return (
     <span
       title={label.th}
       className={`rounded-full bg-card px-2 py-0.5 text-[0.7rem] font-extrabold tabular-nums ${scoreTone(value)}`}
@@ -706,8 +892,26 @@ function SpeakerIcon({ playing }: { playing: boolean }) {
   );
 }
 
-function WordSheet({ word, onClose }: { word: HeardWordFeedback; onClose: () => void }) {
+function WordSheet({
+  word,
+  take,
+  voice,
+  onClose,
+}: {
+  word: HeardWordFeedback;
+  /** The take this word came from, so the learner can hear just that word again. */
+  take: Uint8Array | null;
+  voice: Voice;
+  onClose: () => void;
+}) {
   const lang = useLang();
+  const playing = (id: string) => voice.playing?.id === id;
+  const hasTiming = word.startSec !== null && word.endSec !== null;
+  const toggleTake = () => {
+    if (!take) return;
+    if (playing("ws-take")) voice.stop();
+    else voice.playTake("ws-take", take, word.startSec, word.endSec);
+  };
   return (
     <div className="fixed inset-0 z-40 flex items-end bg-black/35" role="presentation" onClick={onClose}>
       <div
@@ -735,23 +939,61 @@ function WordSheet({ word, onClose }: { word: HeardWordFeedback; onClose: () => 
           </button>
         </div>
 
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {take && hasTiming && (
+            <button
+              type="button"
+              onClick={toggleTake}
+              aria-pressed={playing("ws-take")}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border-2 border-line px-2.5 text-sm font-extrabold text-accent hover:bg-accent-soft"
+            >
+              <SpeakerIcon playing={playing("ws-take")} />
+              <Bi lead="en" text={{ en: playing("ws-take") ? "Stop" : "Hear mine", th: playing("ws-take") ? "หยุด" : "ฟังของฉัน" }} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => (playing("ws-word") ? voice.stop() : voice.playWord("ws-word", word.text, 0.75))}
+            aria-pressed={playing("ws-word")}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border-2 border-line px-2.5 text-sm font-extrabold text-accent hover:bg-accent-soft"
+          >
+            <SpeakerIcon playing={playing("ws-word")} />
+            <Bi lead="en" text={{ en: playing("ws-word") ? "Stop" : "Hear word", th: playing("ws-word") ? "หยุด" : "ฟังคำนี้" }} />
+          </button>
+        </div>
+
         {word.sounds.length > 0 ? (
           <ul className="mt-3 flex flex-wrap gap-2">
-            {word.sounds.map((s, i) => (
-              <li key={i} className="flex items-center gap-1.5 rounded-lg bg-bg px-2 py-1 text-sm font-bold">
-                <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${SOUND_DOT[s.status] ?? "bg-line"}`} />
-                <span className="ipa">/{s.expected}/</span>
-                {s.heard && s.heard !== s.expected && (
-                  <>
-                    <span aria-hidden className="text-muted">
-                      →
-                    </span>
-                    <span className="ipa text-bad">/{s.heard}/</span>
-                  </>
-                )}
-                {s.status === "missing" && <span className="text-xs text-muted">({lang === "th" ? "ไม่ได้ออกเสียง" : "not said"})</span>}
-              </li>
-            ))}
+            {word.sounds.map((s, i) => {
+              const playable = soundPlayable(s.expected);
+              const id = `ws-sound-${i}`;
+              return (
+                <li key={i} className="flex items-center gap-1.5 rounded-lg bg-bg px-2 py-1 text-sm font-bold">
+                  <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${SOUND_DOT[s.status] ?? "bg-line"}`} />
+                  <span className="ipa">/{s.expected}/</span>
+                  {s.heard && s.heard !== s.expected && (
+                    <>
+                      <span aria-hidden className="text-muted">
+                        →
+                      </span>
+                      <span className="ipa text-bad">/{s.heard}/</span>
+                    </>
+                  )}
+                  {s.status === "missing" && <span className="text-xs text-muted">({lang === "th" ? "ไม่ได้ออกเสียง" : "not said"})</span>}
+                  {playable && (
+                    <button
+                      type="button"
+                      onClick={() => (playing(id) ? voice.stop() : voice.playSound(id, soundAlias(s.expected)))}
+                      aria-pressed={playing(id)}
+                      aria-label={`Hear the sound /${s.expected}/`}
+                      className="rounded-md p-0.5 text-accent hover:bg-card"
+                    >
+                      <SpeakerIcon playing={playing(id)} />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="mt-3 text-sm font-semibold text-muted">
@@ -792,8 +1034,28 @@ function ScorePill({ label, value }: { label: Bilingual; value: number | null })
   );
 }
 
-function ChatSummary({ report, onAgain, onLeave, onBack }: { report: ChatFeedback; onAgain: () => void; onLeave: () => void; onBack: () => void }) {
+function ChatSummary({
+  report,
+  audios,
+  voice,
+  onAgain,
+  onLeave,
+  onBack,
+}: {
+  report: ChatFeedback;
+  audios: Record<string, Uint8Array>;
+  voice: Voice;
+  onAgain: () => void;
+  onLeave: () => void;
+  onBack: () => void;
+}) {
   const mood = (report.overall ?? 0) >= 80 ? "perfect" : (report.overall ?? 0) >= 55 ? "happy" : "wink";
+  const playing = (id: string) => voice.playing?.id === id;
+  const say = (id: string, text: string, slow = false) => {
+    if (playing(id)) voice.stop();
+    else voice.playSentence(id, text, slow ? 0.68 : 0.92);
+  };
+  const practice = practiceItems(report.turns, 3);
   return (
     <section className="pop-in flex flex-col gap-4" aria-label="Conversation result">
       <div className="flex items-center gap-4">
@@ -866,6 +1128,8 @@ function ChatSummary({ report, onAgain, onLeave, onBack }: { report: ChatFeedbac
 
       <SoundFixes weaknesses={report.weakestSounds} max={3} />
 
+      <PracticeList items={practice} audios={audios} voice={voice} idPrefix="report" />
+
       <ol className="flex flex-col gap-3" data-sfx="none">
         {report.turns.map((t, i) => (
           <li key={t.id} className="card flex flex-col gap-2 p-3">
@@ -875,8 +1139,19 @@ function ChatSummary({ report, onAgain, onLeave, onBack }: { report: ChatFeedbac
             <p className="text-base font-bold leading-snug">
               <Bi lead="en" text={t.prompt} subClassName="mt-0.5" />
             </p>
-            <LearnerBubble feedback={t} interactive={false} />
-            <SuggestionCard suggestion={t.suggestion} />
+            <LearnerBubble
+              feedback={t}
+              interactive={false}
+              hearing={playing(`r-take-${t.id}`)}
+              onHear={audios[t.id] ? () => (playing(`r-take-${t.id}`) ? voice.stop() : voice.playTake(`r-take-${t.id}`, audios[t.id])) : undefined}
+            />
+            <SuggestionCard
+              suggestion={t.suggestion}
+              playing={playing(`r-s-${t.id}`)}
+              slowPlaying={playing(`r-ss-${t.id}`)}
+              onPlay={() => say(`r-s-${t.id}`, t.suggestion.text)}
+              onPlaySlow={() => say(`r-ss-${t.id}`, t.suggestion.text, true)}
+            />
           </li>
         ))}
       </ol>

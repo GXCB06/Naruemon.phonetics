@@ -7,7 +7,7 @@ Read this file first, then `AGENTS.md` (rules), then the code. Background readin
 Status on 2026-11-13: **Phases 0a–3 are largely built** — course path, 13 lessons + a mixed review lesson, lesson player
 (Hear it, Find the peak, Draw it, Shadow it, Match pairs, Build the tune, Meaning match), Speak screen, IPA practice, My
 Progress, Supabase sync, Azure token/assessment/alignment/IPA layer, TTS references, PWA shell with a service worker, and
-CI. 782 unit tests, lint/type-check/build clean. Remaining gaps are listed at the end of this section.
+CI. 792 unit tests, lint/type-check/build clean. Remaining gaps are listed at the end of this section.
 The biggest unfinished work is **real-recording calibration** (A1/A2 below).
 
 Known gaps (2026-11-13):
@@ -82,7 +82,7 @@ Node 26).
 ```bash
 npm install
 npm run dev            # http://localhost:3000
-npm test               # 782 tests
+npm test               # 792 tests
 npm run lint && npx tsc --noEmit && npm run build
 npm run samples        # regenerate public/samples/*.wav + index.json
 npm run pitch:export -- <wav-dir> <out-dir>   # pitch-tracker test, step 1 (see README)

@@ -20,8 +20,11 @@ import type {
   ConversationFeedback,
   ConversationSpec,
   ConversationTurnSpec,
+  HeardWordStatus,
+  PracticeItem,
   ProfessionalSuggestion,
   Reliability,
+  SoundFeedback,
   TurnFeedback,
 } from "./types.ts";
 
@@ -225,6 +228,60 @@ export function curatedSuggestion(spec: ConversationTurnSpec): ProfessionalSugge
   return { text: spec.target, why: spec.why ?? spec.hint ?? GENERIC_WHY, source: "curated" };
 }
 
+/**
+ * A practical note about the shape of the answer, not its meaning. Kept separate from `contentScore`: a two-word
+ * answer can be perfectly polite, but adding one detail usually sounds more confident.
+ */
+function answerTipFor(words: number): Bilingual | null {
+  if (words <= 0) return null;
+  if (words <= 2) {
+    return {
+      en: "Add one detail next time — a reason, a time, or a polite ending.",
+      th: "ครั้งต่อไปเพิ่มรายละเอียดหนึ่งอย่าง เช่น เหตุผล เวลา หรือคำลงท้ายสุภาพ",
+    };
+  }
+  if (words >= 24) {
+    return {
+      en: "That was long for one answer. Break it into two shorter sentences.",
+      th: "คำตอบยาวเกินไปสำหรับหนึ่งครั้ง ลองแบ่งเป็นสองประโยคสั้น ๆ",
+    };
+  }
+  return null;
+}
+
+const WORD_RANK: Record<HeardWordStatus, number> = { weak: 0, unclear: 1, fair: 2, good: 3 };
+
+/** The sound in a word that most needs practice: weak/missing first, then fair, lowest accuracy first. */
+function weakestSoundOf(sounds: readonly SoundFeedback[]): SoundFeedback | null {
+  const bad = sounds.filter((s) => s.status === "weak" || s.status === "missing");
+  const pool = bad.length > 0 ? bad : sounds.filter((s) => s.status === "fair");
+  return pool.slice().sort((a, b) => (a.accuracy ?? 101) - (b.accuracy ?? 101))[0] ?? null;
+}
+
+/**
+ * The words worth practising across a chat, worst first. Deduplicated by word (keeping the worst attempt), and capped
+ * so the learner gets a short list, not the whole transcript. Good words are left out.
+ */
+export function practiceItems(turns: readonly ChatTurnFeedback[], max = 3): PracticeItem[] {
+  const best = new Map<string, PracticeItem>();
+  for (const turn of turns) {
+    for (const word of turn.utterance.words) {
+      if (word.status === "good") continue;
+      const key = word.text.toLowerCase();
+      const item: PracticeItem = { turnId: turn.id, word, sound: weakestSoundOf(word.sounds) };
+      const old = best.get(key);
+      if (!old || (word.accuracy ?? 101) < (old.word.accuracy ?? 101)) best.set(key, item);
+    }
+  }
+  return [...best.values()]
+    .sort(
+      (a, b) =>
+        WORD_RANK[a.word.status] - WORD_RANK[b.word.status] ||
+        (a.word.accuracy ?? 101) - (b.word.accuracy ?? 101),
+    )
+    .slice(0, max);
+}
+
 export interface HeardTurnOptions {
   /** Semantic content judgment (0–100), e.g. from the AI feedback route. */
   contentScore?: number | null;
@@ -250,6 +307,7 @@ export function assessHeardTurn(
     contentScore: opts.contentScore ?? null,
     contentNote: opts.contentNote ?? null,
     suggestion: opts.suggestion ?? curatedSuggestion(spec),
+    answerTip: answerTipFor(utterance.words.length),
     hints: utterance.hints,
   };
 }
@@ -305,6 +363,7 @@ export function assessChat(spec: ConversationSpec, turns: readonly ChatTurnFeedb
 
   const weakestSounds = aggregateWeakSounds(turns.flatMap((t) => t.utterance.sounds));
   const pace = fluencyHint(turns);
+  const shape = turns.find((t) => t.answerTip !== null)?.answerTip ?? null;
   const topFixes: Bilingual[] = [
     ...topSoundFixes(weakestSounds, 2),
     ...(pace ? [pace] : []),
@@ -316,6 +375,7 @@ export function assessChat(spec: ConversationSpec, turns: readonly ChatTurnFeedb
           },
         ]
       : []),
+    ...(shape ? [shape] : []),
   ].slice(0, MAX_HINTS);
 
   const professionalPhrases: { text: string; why: Bilingual }[] = [];

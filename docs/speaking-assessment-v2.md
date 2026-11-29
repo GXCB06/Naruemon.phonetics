@@ -110,7 +110,9 @@ already-parsed `AzureAssessment`, so it is testable with fixtures and reusable b
   per-turn content coverage, aggregate pronunciation/content/fluency (scripted conversation).
 - `ChatTurnFeedback` / `ChatFeedback` / `HeardUtteranceFeedback` / `HeardWordFeedback`: the flexible chat mode. Every
   word Azure heard is kept (no missing/extra), content is `null` unless a judge scored it, and each turn carries one
-  `ProfessionalSuggestion`.
+  `ProfessionalSuggestion`. `ChatTurnFeedback.answerTip` is a practical note about the shape of the answer (very short
+  or very long), separate from the content score. `practiceItems(turns, max)` turns the weakest words into a short,
+  deduplicated practice list (`PracticeItem` carries the turn id, the word, and its weakest sound).
 
 ### Two conversation modes
 
@@ -191,7 +193,12 @@ Recording and drawing:
 - `src/components/speaking/ConversationCoach.tsx` + `/conversation` — "Chat with Melobi": Melobi's questions on the
   left with voice, the learner's answer as a right-hand bubble with underlined words, a tap-for-detail word sheet,
   one professional-suggestion card per turn, and a whole-conversation report. Curated situations or an AI-generated
-  one.
+  one. Each answer keeps its take in memory: "Hear mine" replays the whole answer, the word sheet replays just that
+  word, and every suggestion can be heard at normal or slow speed. A collapsed "Practise these words" list (per turn
+  and in the report) pairs the learner's own word with a model word and the sound that went wrong.
+- `src/components/speaking/useVoice.ts` — one voice at a time (take, model word, model sentence, IPA sound). Takes are
+  Blob URLs revoked when playback ends; no learner audio is stored. `src/lib/audio/wav.ts` `sliceWav` cuts one word out
+  of the scored 16 kHz take.
 - `src/app/api/conversation/route.ts` — validated generation endpoint, rate-limited, same-origin, 501 without a key.
 - `src/app/api/conversation/feedback/route.ts` — one answer's tailored suggestion + content score; 12/min,
   same-origin, 501 without a key. When it fails the client keeps the curated suggestion and content stays unscored.

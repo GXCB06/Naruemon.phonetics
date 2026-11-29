@@ -87,5 +87,11 @@ export function useIpaSound(onSpeaking?: (speaking: boolean) => void) {
     a.play().catch(viaWord);
   }, []);
 
-  return { play, last };
+  const stop = useCallback(() => {
+    audio.current?.pause();
+    audio.current = null;
+    onSpeakingRef.current?.(false);
+  }, []);
+
+  return { play, last, stop };
 }

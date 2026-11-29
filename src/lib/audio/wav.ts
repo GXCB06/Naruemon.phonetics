@@ -63,6 +63,19 @@ export function decodeWav(bytes: Uint8Array): { samples: Float32Array; sampleRat
   throw new Error("WAV has no data chunk");
 }
 
+/**
+ * Cut a WAV to [startSec, endSec) and return a new WAV with the same format. Times are clamped to the clip, so a word
+ * near the start or end never throws. Used to replay one word of a take without keeping a second copy of the audio.
+ */
+export function sliceWav(bytes: Uint8Array, startSec: number, endSec: number): Uint8Array {
+  const { samples, sampleRate } = decodeWav(bytes);
+  const a = Number.isFinite(startSec) ? startSec : 0;
+  const b = Number.isFinite(endSec) ? endSec : a;
+  const from = Math.max(0, Math.min(samples.length, Math.floor(a * sampleRate)));
+  const to = Math.max(from, Math.min(samples.length, Math.ceil(b * sampleRate)));
+  return encodeWav(samples.subarray(from, to), sampleRate);
+}
+
 function readSample(v: DataView, o: number, bits: number, format: number): number {
   if (format === 3 && bits === 32) return v.getFloat32(o, true);
   switch (bits) {

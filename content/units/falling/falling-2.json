@@ -231,8 +231,8 @@
       "text": "How are you?",
       "kind": "Wh-question",
       "note": {
-        "en": "Wh-questions FALL (2-3-1), they don't rise. The peak is on YOU, then drop to 1.",
-        "th": "คำถาม Wh- ใช้เสียงตก 2-3-1 ไม่ใช่เสียงขึ้น ขึ้นสูงที่ YOU แล้วลงต่ำ"
+        "en": "This greeting falls: 2-3-1. The peak is on ARE, then drop to 1 on “you”.",
+        "th": "ประโยคทักทายนี้ใช้เสียงตก 2-3-1 ขึ้นสูงที่ ARE แล้วลงต่ำที่ “you”"
       },
       "groups": [
         {
@@ -257,8 +257,9 @@
                   "text": "are",
                   "ipa": "ɑɹ",
                   "levels": [
-                    2
-                  ]
+                    3
+                  ],
+                  "stressed": true
                 }
               ]
             },
@@ -269,16 +270,14 @@
                   "text": "you",
                   "ipa": "ju",
                   "levels": [
-                    3,
                     1
-                  ],
-                  "stressed": true
+                  ]
                 }
               ]
             }
           ],
           "nucleus": {
-            "word": 2,
+            "word": 1,
             "syllable": 0
           }
         }

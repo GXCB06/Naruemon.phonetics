@@ -27,9 +27,10 @@ export type ReadError = { en: string; th: string };
 
 /**
  * Record one sentence read aloud and have it scored word by word. The mic opens inside the tap and records at once; the
- * clip goes to Azure for one scoring (token from /api/speech-token) and is not stored anywhere.
+ * clip goes to Azure for one scoring (token from /api/speech-token) and is not stored anywhere. The third argument to
+ * `onResult` is the 16 kHz WAV Azure scored, so the caller can replay the take or one word of it.
  */
-export function useReadScore(onResult: (key: number, assessment: AzureAssessment) => void) {
+export function useReadScore(onResult: (key: number, assessment: AzureAssessment, wav: Uint8Array) => void) {
   const [phase, setPhase] = useState<ReadPhase>("idle");
   const [error, setError] = useState<ReadError | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -87,7 +88,7 @@ export function useReadScore(onResult: (key: number, assessment: AzureAssessment
         try {
           const a = await assessPronunciation({ wav16k, referenceText: textRef.current, token, region });
           if (a.status !== "Success" || a.words.length === 0) return fail(nomatchRef.current);
-          onResultRef.current(keyRef.current, a);
+          onResultRef.current(keyRef.current, a, wav16k);
           setPhase("done");
         } catch (e) {
           fail(e instanceof AzureAssessError && e.code === "no_match" ? nomatchRef.current : ERRORS.other);

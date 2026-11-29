@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ConversationSpec } from "./types.ts";
-import { assessment, goodWords } from "./__fixtures__/azure.ts";
+import { assessment, goodWords, word } from "./__fixtures__/azure.ts";
 import {
   assessChat,
   assessChatFromAssessments,
@@ -10,6 +10,7 @@ import {
   assessTurn,
   bestCandidate,
   curatedSuggestion,
+  practiceItems,
 } from "./conversation.ts";
 
 const spec: ConversationSpec = {
@@ -169,6 +170,72 @@ describe("assessHeardTurn", () => {
     expect(turn.contentNote?.en).toBe("On topic.");
     expect(turn.suggestion).toMatchObject({ source: "ai", text: "Could I have a tea, please?" });
   });
+
+  it("suggests adding a detail when the answer is very short", () => {
+    const turn = assessHeardTurn(t1, assessment(goodWords(["A", "tea"])));
+    expect(turn.answerTip?.en).toContain("Add one detail");
+  });
+
+  it("has no shape tip for a normal-length answer", () => {
+    const turn = assessHeardTurn(t1, assessment(goodWords(["I", "would", "like", "a", "coffee", "please"])));
+    expect(turn.answerTip).toBeNull();
+  });
+
+  it("suggests splitting an answer that is too long", () => {
+    const many = Array.from({ length: 24 }, (_, i) => `w${i}`);
+    const turn = assessHeardTurn(t1, assessment(goodWords(many)));
+    expect(turn.answerTip?.en).toContain("Break it into two");
+  });
+});
+
+describe("practiceItems", () => {
+  it("picks weak words, worst first, with the sound that went wrong", () => {
+    const fb = assessHeardTurn(
+      t1,
+      assessment([
+        word("I", { accuracy: 95 }),
+        word("think", {
+          accuracy: 45,
+          phonemes: [
+            { ipa: "θ", accuracy: 20, heard: "t" },
+            { ipa: "ɪ", accuracy: 90 },
+          ],
+        }),
+        word("coffee", {
+          accuracy: 70,
+          phonemes: [
+            { ipa: "ɔ", accuracy: 65 },
+            { ipa: "i", accuracy: 80 },
+          ],
+        }),
+      ]),
+    );
+    const items = practiceItems([fb]);
+    expect(items.map((i) => i.word.text)).toEqual(["think", "coffee"]);
+    expect(items[0].sound?.expected).toBe("θ");
+    expect(items[0].turnId).toBe("t1");
+  });
+
+  it("keeps the worst attempt of a repeated word", () => {
+    const fb = assessHeardTurn(t1, assessment([word("think", { accuracy: 70 }), word("think", { accuracy: 30 })]));
+    const items = practiceItems([fb]);
+    expect(items).toHaveLength(1);
+    expect(items[0].word.accuracy).toBe(30);
+  });
+
+  it("leaves out good words and caps the list", () => {
+    const fb = assessHeardTurn(
+      t1,
+      assessment([
+        word("a", { accuracy: 95 }),
+        word("b", { accuracy: 20 }),
+        word("c", { accuracy: 25 }),
+        word("d", { accuracy: 30 }),
+        word("e", { accuracy: 35 }),
+      ]),
+    );
+    expect(practiceItems([fb], 3).map((i) => i.word.text)).toEqual(["b", "c", "d"]);
+  });
 });
 
 describe("assessChat", () => {
@@ -193,6 +260,12 @@ describe("assessChat", () => {
     const f = assessChat(spec, [judged, heard2]);
     expect(f.content).toBe(80);
     expect(f.overall).toBeCloseTo(0.5 * 90 + 0.3 * 80 + 0.2 * 88, 5);
+  });
+
+  it("carries the answer-shape tip into the report", () => {
+    const short = assessHeardTurn(t1, assessment(goodWords(["A", "tea"])));
+    const f = assessChat(spec, [short, heard2]);
+    expect(f.topFixes.some((h) => h.en.includes("Add one detail"))).toBe(true);
   });
 
   it("does not call a half-finished conversation complete", () => {

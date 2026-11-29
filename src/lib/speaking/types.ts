@@ -262,7 +262,18 @@ export interface ChatTurnFeedback {
   contentScore: number | null;
   contentNote: Bilingual | null;
   suggestion: ProfessionalSuggestion;
+  /** A practical note about the shape of the answer (too short / too long), not a content score. */
+  answerTip: Bilingual | null;
   hints: Bilingual[];
+}
+
+/** One word worth practising, with the sound that went wrong and the turn it came from. */
+export interface PracticeItem {
+  /** The id of the turn, so the caller can find that turn's recorded audio. */
+  turnId: string;
+  word: HeardWordFeedback;
+  /** The weakest sound in the word, or null when the word was unclear without one bad sound. */
+  sound: SoundFeedback | null;
 }
 
 /** Whole flexible conversation. */
