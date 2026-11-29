@@ -87,6 +87,9 @@ export function SpeakHub() {
           </h2>
           <div className="grid grid-cols-2 gap-3">
             <Link href="/passage" className="pick shine flex flex-col items-start gap-1 px-4 py-3 text-left">
+              <span className="new-badge" lang={lang}>
+                {lang === "th" ? "ใหม่" : "New"}
+              </span>
               <span aria-hidden className="shine-icon text-2xl">
                 📄
               </span>
@@ -98,6 +101,9 @@ export function SpeakHub() {
               </span>
             </Link>
             <Link href="/conversation" className="pick shine flex flex-col items-start gap-1 px-4 py-3 text-left">
+              <span className="new-badge" lang={lang}>
+                {lang === "th" ? "ใหม่" : "New"}
+              </span>
               <span aria-hidden className="shine-icon text-2xl">
                 💬
               </span>

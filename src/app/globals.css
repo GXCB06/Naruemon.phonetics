@@ -308,6 +308,26 @@ body {
   display: inline-block;
   transform-origin: 50% 60%;
 }
+/* A small pill for features that shipped in the latest update. */
+.new-badge {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  padding: 0.12rem 0.5rem;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  box-shadow: 0 2px 0 color-mix(in oklab, var(--accent) 70%, black);
+  pointer-events: none;
+}
 @keyframes shine-sweep {
   0%, 60% { transform: translateX(-120%); }
   85%, 100% { transform: translateX(120%); }

@@ -160,6 +160,9 @@ export function PracticeHub() {
             style={unitColor(3)}
             className="shine group flex items-center gap-4 rounded-3xl border-2 border-b-[6px] border-line bg-card p-4 transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:border-b-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
+            <span className="new-badge" lang={lang}>
+              {lang === "th" ? "ใหม่" : "New"}
+            </span>
             <span className="stop shrink-0" aria-hidden style={{ width: 64, height: 60 }}>
               <span className="ipa shine-icon text-2xl font-black">/θ/</span>
             </span>
