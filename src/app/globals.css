@@ -285,6 +285,59 @@ body {
 }
 }
 
+/* ---------------------------------------------------------------------------------------------------------------
+   Invitation cards: a slow sheen and a soft glow that say "try me" (Speak hub, Practice hub). Decorative only.
+   --------------------------------------------------------------------------------------------------------------- */
+.shine {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: color-mix(in oklab, var(--accent) 50%, var(--line));
+  background: linear-gradient(155deg, color-mix(in oklab, var(--accent) 10%, var(--card)) 0%, var(--card) 60%);
+}
+.shine::before {
+  content: "";
+  position: absolute;
+  inset: -20% -40%;
+  z-index: -1;
+  background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / 0.5) 50%, transparent 58%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+.shine-icon {
+  display: inline-block;
+  transform-origin: 50% 60%;
+}
+@keyframes shine-sweep {
+  0%, 60% { transform: translateX(-120%); }
+  85%, 100% { transform: translateX(120%); }
+}
+@keyframes shine-glow {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 0%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--accent) 12%, transparent); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shine {
+    animation: shine-glow 3.8s ease-in-out infinite;
+  }
+  .shine::before {
+    animation: shine-sweep 4.6s ease-in-out infinite;
+  }
+  .shine-icon {
+    animation: twinkle 2.6s ease-in-out infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shine,
+  .shine::before,
+  .shine-icon {
+    animation: none !important;
+  }
+  .shine::before {
+    display: none;
+  }
+}
+
 @keyframes sheet-up {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }

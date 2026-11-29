@@ -26,7 +26,7 @@ const GROUPS: { title: { en: string; th: string }; ids: CourseId[] }[] = [
   { title: { en: "Quick quiz", th: "ควิซเร็ว" }, ids: ["random"] },
 ];
 
-/** The short sessions at the top of the hub: one 5-draw + 2-speak run, two 3-draw runs, and a 3-speak check (all 2-3-1). */
+/** The short sessions near the top of the hub: one 5-draw + 2-speak run, two 3-draw runs, and a 3-speak check (all 2-3-1). */
 const SESSIONS: CourseId[] = ["session", "draw3a", "draw3b", "speak3"];
 
 /** The drill's seed: changes after each finished drill (it comes from the saved time), so the next one has fresh sentences. */
@@ -151,6 +151,32 @@ export function PracticeHub() {
           </div>
         </div>
 
+        <section className="flex flex-col gap-3">
+          <h2 className="text-sm font-black uppercase tracking-wider text-muted">
+            <Bi text={{ en: "Sounds", th: "เสียง" }} />
+          </h2>
+          <Link
+            href="/ipa"
+            style={unitColor(3)}
+            className="shine group flex items-center gap-4 rounded-3xl border-2 border-b-[6px] border-line bg-card p-4 transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:border-b-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <span className="stop shrink-0" aria-hidden style={{ width: 64, height: 60 }}>
+              <span className="ipa shine-icon text-2xl font-black">/θ/</span>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-black leading-tight">
+                <Bi text={{ en: "IPA writing", th: "ถอดเสียง IPA" }} />
+              </span>
+              <span className="mt-1 block text-sm font-semibold text-muted">
+                <Bi text={{ en: "Hear a word, build or write its IPA.", th: "ฟังคำศัพท์ แล้วเรียงหรือเขียน IPA" }} subClassName="hidden" />
+              </span>
+            </span>
+            <span aria-hidden className="text-2xl font-black text-muted transition-transform group-hover:translate-x-0.5">
+              ›
+            </span>
+          </Link>
+        </section>
+
         <section aria-label={lang === "th" ? "เซสชัน" : "Sessions"} className="flex flex-col gap-3">
           <h2 className="text-sm font-black uppercase tracking-wider text-muted">
             <Bi text={{ en: "Sessions", th: "เซสชัน" }} />
@@ -182,31 +208,6 @@ export function PracticeHub() {
           </section>
         ))}
 
-        <section className="flex flex-col gap-3">
-          <h2 className="text-sm font-black uppercase tracking-wider text-muted">
-            <Bi text={{ en: "Sounds", th: "เสียง" }} />
-          </h2>
-          <Link
-            href="/ipa"
-            style={unitColor(3)}
-            className="group flex items-center gap-4 rounded-3xl border-2 border-b-[6px] border-line bg-card p-4 transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:border-b-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <span className="stop shrink-0" aria-hidden style={{ width: 64, height: 60 }}>
-              <span className="ipa text-2xl font-black">/θ/</span>
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-lg font-black leading-tight">
-                <Bi text={{ en: "IPA writing", th: "ถอดเสียง IPA" }} />
-              </span>
-              <span className="mt-1 block text-sm font-semibold text-muted">
-                <Bi text={{ en: "Hear a word, build or write its IPA.", th: "ฟังคำศัพท์ แล้วเรียงหรือเขียน IPA" }} subClassName="hidden" />
-              </span>
-            </span>
-            <span aria-hidden className="text-2xl font-black text-muted transition-transform group-hover:translate-x-0.5">
-              ›
-            </span>
-          </Link>
-        </section>
       </main>
     </>
   );

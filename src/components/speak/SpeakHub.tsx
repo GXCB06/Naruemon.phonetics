@@ -86,8 +86,8 @@ export function SpeakHub() {
             <Bi text={{ en: "Longer speaking", th: "พูดแบบยาวขึ้น" }} />
           </h2>
           <div className="grid grid-cols-2 gap-3">
-            <Link href="/passage" className="pick flex flex-col items-start gap-1 px-4 py-3 text-left">
-              <span aria-hidden className="text-2xl">
+            <Link href="/passage" className="pick shine flex flex-col items-start gap-1 px-4 py-3 text-left">
+              <span aria-hidden className="shine-icon text-2xl">
                 📄
               </span>
               <span className="font-black">
@@ -97,8 +97,8 @@ export function SpeakHub() {
                 <Bi text={{ en: "One take, every sentence marked", th: "อัดครั้งเดียว ได้ผลทุกประโยค" }} subClassName="hidden" />
               </span>
             </Link>
-            <Link href="/conversation" className="pick flex flex-col items-start gap-1 px-4 py-3 text-left">
-              <span aria-hidden className="text-2xl">
+            <Link href="/conversation" className="pick shine flex flex-col items-start gap-1 px-4 py-3 text-left">
+              <span aria-hidden className="shine-icon text-2xl">
                 💬
               </span>
               <span className="font-black">
