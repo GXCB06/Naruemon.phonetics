@@ -1,0 +1,964 @@
+{
+  "words": {
+    "creation": {
+      "arpabet": "K R IY0 EY1 SH AH0 N",
+      "syllables": [
+        {
+          "ipa": "kɹi",
+          "stress": 0
+        },
+        {
+          "ipa": "eɪ",
+          "stress": 1
+        },
+        {
+          "ipa": "ʃən",
+          "stress": 0
+        }
+      ],
+      "ipa": "kɹi.ˈeɪ.ʃən",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "pronunciation": {
+      "arpabet": "P R AH0 N AH2 N S IY0 EY1 SH AH0 N",
+      "syllables": [
+        {
+          "ipa": "pɹə",
+          "stress": 0
+        },
+        {
+          "ipa": "nʌn",
+          "stress": 2
+        },
+        {
+          "ipa": "si",
+          "stress": 0
+        },
+        {
+          "ipa": "eɪ",
+          "stress": 1
+        },
+        {
+          "ipa": "ʃən",
+          "stress": 0
+        }
+      ],
+      "ipa": "pɹə.ˌnʌn.si.ˈeɪ.ʃən",
+      "source": "cmudict",
+      "accepted": [
+        {
+          "arpabet": "P R OW0 N AH2 N S IY0 EY1 SH AH0 N",
+          "syllables": [
+            {
+              "ipa": "pɹoʊ",
+              "stress": 0
+            },
+            {
+              "ipa": "nʌn",
+              "stress": 2
+            },
+            {
+              "ipa": "si",
+              "stress": 0
+            },
+            {
+              "ipa": "eɪ",
+              "stress": 1
+            },
+            {
+              "ipa": "ʃən",
+              "stress": 0
+            }
+          ],
+          "ipa": "pɹoʊ.ˌnʌn.si.ˈeɪ.ʃən",
+          "source": "cmudict"
+        }
+      ]
+    },
+    "creature": {
+      "arpabet": "K R IY1 CH ER0",
+      "syllables": [
+        {
+          "ipa": "kɹi",
+          "stress": 1
+        },
+        {
+          "ipa": "tʃɚ",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈkɹi.tʃɚ",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "dizzy": {
+      "arpabet": "D IH1 Z IY0",
+      "syllables": [
+        {
+          "ipa": "dɪ",
+          "stress": 1
+        },
+        {
+          "ipa": "zi",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈdɪ.zi",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "compare": {
+      "arpabet": "K AH0 M P EH1 R",
+      "syllables": [
+        {
+          "ipa": "kəm",
+          "stress": 0
+        },
+        {
+          "ipa": "pɛɹ",
+          "stress": 1
+        }
+      ],
+      "ipa": "kəm.ˈpɛɹ",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "britain": {
+      "arpabet": "B R IH1 T AH0 N",
+      "syllables": [
+        {
+          "ipa": "bɹɪ",
+          "stress": 1
+        },
+        {
+          "ipa": "tən",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈbɹɪ.tən",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "poem": {
+      "arpabet": "P OW1 AH0 M",
+      "syllables": [
+        {
+          "ipa": "poʊ",
+          "stress": 1
+        },
+        {
+          "ipa": "əm",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈpoʊ.əm",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "daughter": {
+      "arpabet": "D AO1 T ER0",
+      "syllables": [
+        {
+          "ipa": "dɔ",
+          "stress": 1
+        },
+        {
+          "ipa": "tɚ",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈdɔ.tɚ",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "scholar": {
+      "arpabet": "S K AA1 L ER0",
+      "syllables": [
+        {
+          "ipa": "skɑ",
+          "stress": 1
+        },
+        {
+          "ipa": "lɚ",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈskɑ.lɚ",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "cigar": {
+      "arpabet": "S IH0 G AA1 R",
+      "syllables": [
+        {
+          "ipa": "sɪ",
+          "stress": 0
+        },
+        {
+          "ipa": "ɡɑɹ",
+          "stress": 1
+        }
+      ],
+      "ipa": "sɪ.ˈɡɑɹ",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "anemone": {
+      "arpabet": "AH0 N EH1 M AH0 N IY0",
+      "syllables": [
+        {
+          "ipa": "ə",
+          "stress": 0
+        },
+        {
+          "ipa": "nɛ",
+          "stress": 1
+        },
+        {
+          "ipa": "mə",
+          "stress": 0
+        },
+        {
+          "ipa": "ni",
+          "stress": 0
+        }
+      ],
+      "ipa": "ə.ˈnɛ.mə.ni",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "bouquet": {
+      "arpabet": "B UW0 K EY1",
+      "syllables": [
+        {
+          "ipa": "bu",
+          "stress": 0
+        },
+        {
+          "ipa": "keɪ",
+          "stress": 1
+        }
+      ],
+      "ipa": "bu.ˈkeɪ",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "wallet": {
+      "arpabet": "W AO1 L AH0 T",
+      "syllables": [
+        {
+          "ipa": "wɔ",
+          "stress": 1
+        },
+        {
+          "ipa": "lət",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈwɔ.lət",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "croquet": {
+      "arpabet": "K R OW0 K EY1",
+      "syllables": [
+        {
+          "ipa": "kɹoʊ",
+          "stress": 0
+        },
+        {
+          "ipa": "keɪ",
+          "stress": 1
+        }
+      ],
+      "ipa": "kɹoʊ.ˈkeɪ",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "wounded": {
+      "arpabet": "W UW1 N D IH0 D",
+      "syllables": [
+        {
+          "ipa": "wun",
+          "stress": 1
+        },
+        {
+          "ipa": "dɪd",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈwun.dɪd",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "marriage": {
+      "arpabet": "M EH1 R IH0 JH",
+      "syllables": [
+        {
+          "ipa": "mɛ",
+          "stress": 1
+        },
+        {
+          "ipa": "ɹɪdʒ",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈmɛ.ɹɪdʒ",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "foliage": {
+      "arpabet": "F OW1 L IY0 IH0 JH",
+      "syllables": [
+        {
+          "ipa": "foʊ",
+          "stress": 1
+        },
+        {
+          "ipa": "li",
+          "stress": 0
+        },
+        {
+          "ipa": "ɪdʒ",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈfoʊ.li.ɪdʒ",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "mirage": {
+      "arpabet": "M ER0 AA1 ZH",
+      "syllables": [
+        {
+          "ipa": "mɚ",
+          "stress": 0
+        },
+        {
+          "ipa": "ɑʒ",
+          "stress": 1
+        }
+      ],
+      "ipa": "mɚ.ˈɑʒ",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "pacific": {
+      "arpabet": "P AH0 S IH1 F IH0 K",
+      "syllables": [
+        {
+          "ipa": "pə",
+          "stress": 0
+        },
+        {
+          "ipa": "sɪ",
+          "stress": 1
+        },
+        {
+          "ipa": "fɪk",
+          "stress": 0
+        }
+      ],
+      "ipa": "pə.ˈsɪ.fɪk",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "scientific": {
+      "arpabet": "S AY2 AH0 N T IH1 F IH0 K",
+      "syllables": [
+        {
+          "ipa": "saɪ",
+          "stress": 2
+        },
+        {
+          "ipa": "ən",
+          "stress": 0
+        },
+        {
+          "ipa": "tɪ",
+          "stress": 1
+        },
+        {
+          "ipa": "fɪk",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˌsaɪ.ən.ˈtɪ.fɪk",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "moustache": {
+      "arpabet": "M AH0 S T AE1 SH",
+      "syllables": [
+        {
+          "ipa": "mə",
+          "stress": 0
+        },
+        {
+          "ipa": "stæʃ",
+          "stress": 1
+        }
+      ],
+      "ipa": "mə.ˈstæʃ",
+      "source": "override",
+      "accepted": []
+    },
+    "precise": {
+      "arpabet": "P R IH0 S AY1 S",
+      "syllables": [
+        {
+          "ipa": "pɹɪ",
+          "stress": 0
+        },
+        {
+          "ipa": "saɪs",
+          "stress": 1
+        }
+      ],
+      "ipa": "pɹɪ.ˈsaɪs",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "police": {
+      "arpabet": "P AH0 L IY1 S",
+      "syllables": [
+        {
+          "ipa": "pə",
+          "stress": 0
+        },
+        {
+          "ipa": "lis",
+          "stress": 1
+        }
+      ],
+      "ipa": "pə.ˈlis",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "constable": {
+      "arpabet": "K AA1 N S T AH0 B AH0 L",
+      "syllables": [
+        {
+          "ipa": "kɑn",
+          "stress": 1
+        },
+        {
+          "ipa": "stə",
+          "stress": 0
+        },
+        {
+          "ipa": "bəl",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈkɑn.stə.bəl",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "phlegmatic": {
+      "arpabet": "F L EH0 G M AE1 T IH0 K",
+      "syllables": [
+        {
+          "ipa": "flɛɡ",
+          "stress": 0
+        },
+        {
+          "ipa": "mæ",
+          "stress": 1
+        },
+        {
+          "ipa": "tɪk",
+          "stress": 0
+        }
+      ],
+      "ipa": "flɛɡ.ˈmæ.tɪk",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "advertisement": {
+      "arpabet": "AE2 D V ER0 T AY1 Z M AH0 N T",
+      "syllables": [
+        {
+          "ipa": "æd",
+          "stress": 2
+        },
+        {
+          "ipa": "vɚ",
+          "stress": 0
+        },
+        {
+          "ipa": "taɪz",
+          "stress": 1
+        },
+        {
+          "ipa": "mənt",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˌæd.vɚ.ˈtaɪz.mənt",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "comfortable": {
+      "arpabet": "K AH1 M F ER0 T AH0 B AH0 L",
+      "syllables": [
+        {
+          "ipa": "kʌm",
+          "stress": 1
+        },
+        {
+          "ipa": "fɚ",
+          "stress": 0
+        },
+        {
+          "ipa": "tə",
+          "stress": 0
+        },
+        {
+          "ipa": "bəl",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈkʌm.fɚ.tə.bəl",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "vegetable": {
+      "arpabet": "V EH1 JH T AH0 B AH0 L",
+      "syllables": [
+        {
+          "ipa": "vɛdʒ",
+          "stress": 1
+        },
+        {
+          "ipa": "tə",
+          "stress": 0
+        },
+        {
+          "ipa": "bəl",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈvɛdʒ.tə.bəl",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "interesting": {
+      "arpabet": "IH1 N T R AH0 S T IH0 NG",
+      "syllables": [
+        {
+          "ipa": "ɪn",
+          "stress": 1
+        },
+        {
+          "ipa": "tɹə",
+          "stress": 0
+        },
+        {
+          "ipa": "stɪŋ",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈɪn.tɹə.stɪŋ",
+      "source": "cmudict",
+      "accepted": [
+        {
+          "arpabet": "IH1 N T R IH0 S T IH0 NG",
+          "syllables": [
+            {
+              "ipa": "ɪn",
+              "stress": 1
+            },
+            {
+              "ipa": "tɹɪ",
+              "stress": 0
+            },
+            {
+              "ipa": "stɪŋ",
+              "stress": 0
+            }
+          ],
+          "ipa": "ˈɪn.tɹɪ.stɪŋ",
+          "source": "cmudict"
+        }
+      ]
+    },
+    "specifically": {
+      "arpabet": "S P AH0 S IH1 F IH0 K L IY0",
+      "syllables": [
+        {
+          "ipa": "spə",
+          "stress": 0
+        },
+        {
+          "ipa": "sɪ",
+          "stress": 1
+        },
+        {
+          "ipa": "fɪ",
+          "stress": 0
+        },
+        {
+          "ipa": "kli",
+          "stress": 0
+        }
+      ],
+      "ipa": "spə.ˈsɪ.fɪ.kli",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "prescription": {
+      "arpabet": "P R AH0 S K R IH1 P SH AH0 N",
+      "syllables": [
+        {
+          "ipa": "pɹə",
+          "stress": 0
+        },
+        {
+          "ipa": "skɹɪp",
+          "stress": 1
+        },
+        {
+          "ipa": "ʃən",
+          "stress": 0
+        }
+      ],
+      "ipa": "pɹə.ˈskɹɪp.ʃən",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "handbag": {
+      "arpabet": "HH AE1 N D B AE2 G",
+      "syllables": [
+        {
+          "ipa": "hænd",
+          "stress": 1
+        },
+        {
+          "ipa": "bæɡ",
+          "stress": 2
+        }
+      ],
+      "ipa": "ˈhænd.ˌbæɡ",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "old-fashioned": {
+      "arpabet": "OW2 L D F AE1 SH AH0 N D",
+      "syllables": [
+        {
+          "ipa": "oʊld",
+          "stress": 2
+        },
+        {
+          "ipa": "fæ",
+          "stress": 1
+        },
+        {
+          "ipa": "ʃənd",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˌoʊld.ˈfæ.ʃənd",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "makeup": {
+      "arpabet": "M EY1 K AH2 P",
+      "syllables": [
+        {
+          "ipa": "meɪ",
+          "stress": 1
+        },
+        {
+          "ipa": "kʌp",
+          "stress": 2
+        }
+      ],
+      "ipa": "ˈmeɪ.ˌkʌp",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "volunteer": {
+      "arpabet": "V AA2 L AH0 N T IH1 R",
+      "syllables": [
+        {
+          "ipa": "vɑ",
+          "stress": 2
+        },
+        {
+          "ipa": "lən",
+          "stress": 0
+        },
+        {
+          "ipa": "tɪɹ",
+          "stress": 1
+        }
+      ],
+      "ipa": "ˌvɑ.lən.ˈtɪɹ",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "japanese": {
+      "arpabet": "JH AE2 P AH0 N IY1 Z",
+      "syllables": [
+        {
+          "ipa": "dʒæ",
+          "stress": 2
+        },
+        {
+          "ipa": "pə",
+          "stress": 0
+        },
+        {
+          "ipa": "niz",
+          "stress": 1
+        }
+      ],
+      "ipa": "ˌdʒæ.pə.ˈniz",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "chauffeur": {
+      "arpabet": "SH OW0 F ER1",
+      "syllables": [
+        {
+          "ipa": "ʃoʊ",
+          "stress": 0
+        },
+        {
+          "ipa": "fɝ",
+          "stress": 1
+        }
+      ],
+      "ipa": "ʃoʊ.ˈfɝ",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "ballet": {
+      "arpabet": "B AE0 L EY1",
+      "syllables": [
+        {
+          "ipa": "bæ",
+          "stress": 0
+        },
+        {
+          "ipa": "leɪ",
+          "stress": 1
+        }
+      ],
+      "ipa": "bæ.ˈleɪ",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "boutique": {
+      "arpabet": "B UW0 T IY1 K",
+      "syllables": [
+        {
+          "ipa": "bu",
+          "stress": 0
+        },
+        {
+          "ipa": "tik",
+          "stress": 1
+        }
+      ],
+      "ipa": "bu.ˈtik",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "delicious": {
+      "arpabet": "D IH0 L IH1 SH AH0 S",
+      "syllables": [
+        {
+          "ipa": "dɪ",
+          "stress": 0
+        },
+        {
+          "ipa": "lɪ",
+          "stress": 1
+        },
+        {
+          "ipa": "ʃəs",
+          "stress": 0
+        }
+      ],
+      "ipa": "dɪ.ˈlɪ.ʃəs",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "geography": {
+      "arpabet": "JH IY0 AA1 G R AH0 F IY0",
+      "syllables": [
+        {
+          "ipa": "dʒi",
+          "stress": 0
+        },
+        {
+          "ipa": "ɑ",
+          "stress": 1
+        },
+        {
+          "ipa": "ɡɹə",
+          "stress": 0
+        },
+        {
+          "ipa": "fi",
+          "stress": 0
+        }
+      ],
+      "ipa": "dʒi.ˈɑ.ɡɹə.fi",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "present": {
+      "arpabet": "P R EH1 Z AH0 N T",
+      "syllables": [
+        {
+          "ipa": "pɹɛ",
+          "stress": 1
+        },
+        {
+          "ipa": "zənt",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈpɹɛ.zənt",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "record": {
+      "arpabet": "R EH1 K ER0 D",
+      "syllables": [
+        {
+          "ipa": "ɹɛ",
+          "stress": 1
+        },
+        {
+          "ipa": "kɚd",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈɹɛ.kɚd",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "conflict": {
+      "arpabet": "K AA1 N F L IH0 K T",
+      "syllables": [
+        {
+          "ipa": "kɑn",
+          "stress": 1
+        },
+        {
+          "ipa": "flɪkt",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈkɑn.flɪkt",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "object": {
+      "arpabet": "AA1 B JH EH0 K T",
+      "syllables": [
+        {
+          "ipa": "ɑb",
+          "stress": 1
+        },
+        {
+          "ipa": "dʒɛkt",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈɑb.dʒɛkt",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "address": {
+      "arpabet": "AE1 D R EH2 S",
+      "syllables": [
+        {
+          "ipa": "æ",
+          "stress": 1
+        },
+        {
+          "ipa": "dɹɛs",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈæ.dɹɛs",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "adult": {
+      "arpabet": "AH0 D AH1 L T",
+      "syllables": [
+        {
+          "ipa": "ə",
+          "stress": 0
+        },
+        {
+          "ipa": "dʌlt",
+          "stress": 1
+        }
+      ],
+      "ipa": "ə.ˈdʌlt",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "detail": {
+      "arpabet": "D IH0 T EY1 L",
+      "syllables": [
+        {
+          "ipa": "dɪ",
+          "stress": 0
+        },
+        {
+          "ipa": "teɪl",
+          "stress": 1
+        }
+      ],
+      "ipa": "dɪ.ˈteɪl",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "magazine": {
+      "arpabet": "M AE1 G AH0 Z IY2 N",
+      "syllables": [
+        {
+          "ipa": "mæ",
+          "stress": 1
+        },
+        {
+          "ipa": "ɡə",
+          "stress": 0
+        },
+        {
+          "ipa": "zin",
+          "stress": 2
+        }
+      ],
+      "ipa": "ˈmæ.ɡə.ˌzin",
+      "source": "cmudict",
+      "accepted": []
+    },
+    "princess": {
+      "arpabet": "P R IH1 N S EH0 S",
+      "syllables": [
+        {
+          "ipa": "pɹɪn",
+          "stress": 1
+        },
+        {
+          "ipa": "sɛs",
+          "stress": 0
+        }
+      ],
+      "ipa": "ˈpɹɪn.sɛs",
+      "source": "cmudict",
+      "accepted": []
+    }
+  }
+}

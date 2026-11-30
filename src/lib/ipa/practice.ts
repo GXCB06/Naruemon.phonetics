@@ -12,8 +12,14 @@ import type { WordIpa } from "./words.ts";
 export const VOWELS = ["i", "ɪ", "eɪ", "ɛ", "æ", "ʌ", "ə", "ɜ", "u", "ʊ", "oʊ", "ɔ", "ɑ", "aɪ", "aʊ", "ɔɪ"] as const;
 export const CONSONANTS = ["p", "b", "t", "d", "k", "ɡ", "f", "v", "θ", "ð", "s", "z", "ʃ", "ʒ", "h", "tʃ", "dʒ", "m", "n", "ŋ", "l", "r", "w", "j"] as const;
 export const STRESS = "ˈ";
+export const SECONDARY = "ˌ";
+/** Both stress marks. A mark is not a sound: it goes before the vowel of its syllable. */
+export const STRESS_MARKS: readonly string[] = [STRESS, SECONDARY];
+export const isStressMark = (symbol: string): boolean => symbol === STRESS || symbol === SECONDARY;
 export const SYMBOLS: readonly string[] = [...VOWELS, ...CONSONANTS, STRESS];
-const MULTI = SYMBOLS.filter((s) => s.length > 1).sort((a, b) => b.length - a.length);
+/** Everything a learner can place, including the secondary-stress mark. Kept separate so old tile banks stay unchanged. */
+export const IPA_SYMBOLS: readonly string[] = [...SYMBOLS, SECONDARY];
+const MULTI = IPA_SYMBOLS.filter((s) => s.length > 1).sort((a, b) => b.length - a.length);
 
 export interface PracticeWord {
   word: string;
@@ -35,16 +41,19 @@ export function splitSymbols(ipa: string): string[] {
       continue;
     }
     const c = ipa[i];
-    out.push(SYMBOLS.includes(c) ? c : "?" + c);
+    out.push(IPA_SYMBOLS.includes(c) ? c : "?" + c);
     i += 1;
   }
   return out;
 }
 
-/** The answer tiles for a word: the stress mark before the primary-stressed syllable (only when there are several). */
+/** The answer tiles for a word: stress marks before their syllables (only when there are several). */
 export function wordTokens(entry: WordIpa): string[] {
   const many = entry.syllables.length > 1;
-  return entry.syllables.flatMap((s) => [...(many && s.stress === 1 ? [STRESS] : []), ...splitSymbols(classIpa(s.ipa))]);
+  return entry.syllables.flatMap((s) => [
+    ...(many && s.stress === 1 ? [STRESS] : many && s.stress === 2 ? [SECONDARY] : []),
+    ...splitSymbols(classIpa(s.ipa)),
+  ]);
 }
 
 const TABLE = (practiceTable as { words: Record<string, WordIpa> }).words;
@@ -138,7 +147,7 @@ export function pickRoundWords(all: readonly PracticeWord[], size: number, rand:
 export function decoysFor(tokens: readonly string[], rand: () => number): string[] {
   const own = new Set(tokens);
   const pool: string[] = [];
-  for (const t of shuffle(tokens.filter((x) => x !== STRESS), rand))
+  for (const t of shuffle(tokens.filter((x) => !isStressMark(x)), rand))
     for (const c of CONFUSABLE[t] ?? []) if (!own.has(c) && SYMBOLS.includes(c) && !pool.includes(c)) pool.push(c);
   return pool.slice(0, tokens.length >= 6 ? 4 : 3);
 }
@@ -162,7 +171,7 @@ export function normalizeIpa(s: string): string {
     .replace(/3/g, "ɜ")
     .replace(/[A-Z]/g, (c) => c.toLowerCase())
     .replace(/([lnm])̩/g, "ə$1")
-    .replace(/[/[\]\s.ˌ‿-]/g, "")
+    .replace(/[/[\]\s.‿-]/g, "")
     .replace(/['’ʹ]/g, STRESS)
     .replace(/[ːˑ:]/g, "")
     .replace(/ɜ˞/g, "ɝ")
@@ -213,7 +222,10 @@ tip(["r|l", "l|r", "r|w"], "r (right, three): the tongue doesn't touch the roof 
 tip(["k|ɡ", "ɡ|k", "p|b", "b|p", "t|d", "d|t"], "Listen for the voice: b, d, ɡ are voiced; p, t, k are not. English final p, t, k are quiet but still there.", "ฟังว่าก้องหรือไม่: b, d, ɡ ก้อง ส่วน p, t, k ไม่ก้อง เสียง p, t, k ท้ายคำเบาแต่ยังต้องมี");
 tip(["oʊ|ɔ", "ɔ|oʊ", "oʊ|u", "ɔ|ɑ", "ɑ|ɔ"], "oʊ (boat) glides from o to ʊ. ɔ (water) is one open, round vowel.", "oʊ (boat) เลื่อนจาก o ไป ʊ ส่วน ɔ (water) เป็นสระเดี่ยว ห่อปากกว้าง");
 tip(["aɪ|eɪ", "aɪ|ɪ"], "aɪ (light, right) starts wide open, like ไอ. eɪ starts at e.", "aɪ (light, right) เริ่มอ้าปากกว้างเหมือน ไอ ส่วน eɪ เริ่มที่ e");
-export const STRESS_TIP: Bilingual = { en: "Put ˈ right before the stressed syllable.", th: "ใส่ ˈ ไว้หน้าพยางค์ที่ลงเสียงหนัก" };
+export const STRESS_TIP: Bilingual = {
+  en: "Put ˈ before the primary stress and ˌ before a secondary stress.",
+  th: "ใส่ ˈ ไว้หน้าพยางค์ที่ลงเสียงหนักหลัก และ ˌ ไว้หน้าพยางค์ที่ลงเสียงหนักรอง",
+};
 
 interface AlignOp {
   type: "sub" | "extra" | "missing";
@@ -263,10 +275,10 @@ export interface IpaResult {
 /** Perfect = every symbol right; Good = right sounds but the stress mark is missing or misplaced; otherwise Miss. */
 export function gradeIpa(want: readonly string[], got: readonly string[]): IpaResult {
   if (got.join(" ") === want.join(" ")) return { grade: "perfect", badGot: new Set(), message: null };
-  const noStress = (a: readonly string[]) => a.filter((x) => x !== STRESS).join(" ");
+  const noStress = (a: readonly string[]) => a.filter((x) => !isStressMark(x)).join(" ");
   const { badGot, ops } = alignSymbols(want, got);
   if (noStress(got) === noStress(want)) return { grade: "good", badGot, message: STRESS_TIP };
-  const sub = ops.find((o) => o.type === "sub" && o.want !== STRESS && o.got !== STRESS);
+  const sub = ops.find((o) => o.type === "sub" && o.want && o.got && !isStressMark(o.want) && !isStressMark(o.got));
   if (sub) {
     const t = TIP[`${sub.want}|${sub.got}`];
     return {
@@ -275,8 +287,8 @@ export function gradeIpa(want: readonly string[], got: readonly string[]): IpaRe
       message: t ?? { en: `You wrote ${sub.got} where the word has ${sub.want}. Listen again and compare.`, th: `คุณใส่ ${sub.got} แต่คำนี้คือ ${sub.want} ลองฟังอีกครั้งแล้วเปรียบเทียบ` },
     };
   }
-  const miss = ops.find((o) => o.type === "missing" && o.want !== STRESS);
-  const extra = ops.find((o) => o.type === "extra" && o.got !== STRESS);
+  const miss = ops.find((o) => o.type === "missing" && o.want && !isStressMark(o.want));
+  const extra = ops.find((o) => o.type === "extra" && o.got && !isStressMark(o.got));
   const message = miss?.want === "r"
     ? { en: "In American English every r is pronounced, so write it: bird /bɜrd/, mother /ˈmʌðər/.", th: "ในสำเนียงอเมริกันออกเสียง r ทุกตัว จึงต้องเขียน r ด้วย เช่น bird /bɜrd/, mother /ˈmʌðər/" }
     : miss

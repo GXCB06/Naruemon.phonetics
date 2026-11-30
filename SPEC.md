@@ -5,9 +5,10 @@ Read this file first, then `AGENTS.md` (rules), then the code. Background readin
 `docs/research-open-source-and-apis.md` (tool and API research with licenses and costs).
 
 Status on 2026-11-13: **Phases 0a–3 are largely built** — course path, 13 lessons + a mixed review lesson, lesson player
-(Hear it, Find the peak, Draw it, Shadow it, Match pairs, Build the tune, Meaning match), Speak screen, IPA practice, My
+(Hear it, Find the peak, Draw it, Shadow it, Match pairs, Build the tune, Meaning match), Speak screen, IPA practice
+with a clear IPA mode picker and two word-stress modes (IPA + stress and stress only), My
 Progress, Supabase sync, Azure token/assessment/alignment/IPA layer, TTS references, PWA shell with a service worker, and
-CI. 792 unit tests, lint/type-check/build clean. Remaining gaps are listed at the end of this section.
+CI. 824 unit tests, lint/type-check/build clean. Remaining gaps are listed at the end of this section.
 The biggest unfinished work is **real-recording calibration** (A1/A2 below).
 
 Known gaps (2026-11-13):
@@ -28,6 +29,11 @@ Known gaps (2026-11-13):
   automatically, to keep the free tier and privacy predictable.
 - **Teacher mode, class dashboard and LINE login** remain Phase 4.
 - Real-device QA (iOS Safari mic, Bluetooth headsets) is still outstanding.
+- **Word-stress source data**: the supplied “Dearest Creature in Creation” dataset is vendored in
+  `content/dearest-creature/` and the 25 passage words cite their stanza from it. Its printed transcription is shown as a
+  collapsed **reference** panel; the notation is mixed/RP-like, not independently verified, and never used for grading.
+  Answer keys store GA (CMUdict) and the textbook's RP primary stress; RP secondary stress is stored only where the table
+  shows it (magazine). Other full RP transcriptions are not stored.
 
 ---
 
@@ -82,7 +88,7 @@ Node 26).
 ```bash
 npm install
 npm run dev            # http://localhost:3000
-npm test               # 792 tests
+npm test               # 824 tests
 npm run lint && npx tsc --noEmit && npm run build
 npm run samples        # regenerate public/samples/*.wav + index.json
 npm run pitch:export -- <wav-dir> <out-dir>   # pitch-tracker test, step 1 (see README)
@@ -112,6 +118,9 @@ npm run pitch:export -- <wav-dir> <out-dir>   # pitch-tracker test, step 1 (see 
 | `tools/make-samples.ts` | Writes 30 synthetic WAVs (correct + error variants) |
 | `tools/pitch-compare/` | `export-pitchy.ts` + `compare.py` (pitchy vs SwiftF0 vs Praat) |
 | `src/lib/**/*.test.ts` | Vitest suites (engine, audio pipeline end to end) |
+| `src/lib/ipa/stress.ts`, `stressRules.ts`, `stressWords.ts`, `dearest.generated.json` | Word-stress modes: GA grading (sounds vs stress), textbook rules 1–7, RP/GA contrasts, 50-word verified bank, verbatim passage references |
+| `content/dearest-creature/`, `tools/build-dearest-source.ts` | Supplied passage dataset; the source transcription is a labelled reference and never the GA answer key |
+| `src/components/ipa/IpaModePicker.tsx`, `StressIpaPractice.tsx`, `WordStressPractice.tsx` | Clear three-mode picker; `/ipa/stress` (write the full IPA) and `/ipa/stress-only` (tap the stressed syllable) |
 
 ### How the rule engine decides (per thought group)
 

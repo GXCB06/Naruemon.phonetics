@@ -53,7 +53,7 @@ export const COURSES: readonly PracticeCourse[] = [
     id: "draw3a",
     title: { en: "Draw 3 · Set A", th: "วาด 3 ข้อ · ชุด A" },
     badge: "3",
-    blurb: { en: "The same three 2-3-1 drawings every time.", th: "วาด 2-3-1 สามข้อเดิมทุกครั้ง" },
+    blurb: { en: "Three random 2-3-1 drawings — a fresh set each time.", th: "วาด 2-3-1 สามข้อแบบสุ่ม เปลี่ยนชุดใหม่ทุกครั้ง" },
     color: 1,
     session: true,
   },
@@ -61,7 +61,7 @@ export const COURSES: readonly PracticeCourse[] = [
     id: "draw3b",
     title: { en: "Draw 3 · Set B", th: "วาด 3 ข้อ · ชุด B" },
     badge: "3",
-    blurb: { en: "The same three 2-3-1 drawings every time.", th: "วาด 2-3-1 สามข้อเดิมทุกครั้ง" },
+    blurb: { en: "Another three random 2-3-1 drawings.", th: "วาด 2-3-1 สามข้อแบบสุ่มอีกชุด" },
     color: 1,
     session: true,
   },
@@ -69,7 +69,7 @@ export const COURSES: readonly PracticeCourse[] = [
     id: "speak3",
     title: { en: "Speak 3 · assessment", th: "พูด 3 ข้อ · ประเมิน" },
     badge: "3",
-    blurb: { en: "A speaking check: say the same three 2-3-1 sentences.", th: "ตรวจการพูด: พูดประโยค 2-3-1 สามข้อเดิมทุกครั้ง" },
+    blurb: { en: "A speaking check: three random 2-3-1 sentences.", th: "ตรวจการพูด: พูดประโยค 2-3-1 สามข้อแบบสุ่ม" },
     color: 2,
     session: true,
   },
@@ -100,16 +100,9 @@ const isClass2 = (s: Sentence) => s.id.startsWith("class2-");
  *  - lists: lists and choices
  *  - tags: tag questions
  *  - class2: the class sheet; random: everything
- *  - session / draw3a / draw3b / speak3: one-group 2-3-1 sentences (the three sessions after `session` are fixed,
- *    see FIXED_SENTENCES)
+ *  - session / draw3a / draw3b / speak3: one-group 2-3-1 sentences, shuffled per seed so every run is a new mix
  */
 export function courseSentences(id: CourseId, all: readonly Sentence[]): Sentence[] {
-  const fixed = FIXED_SENTENCES[id];
-  if (fixed) {
-    // resolved in the fixed order; an id that no longer exists is simply skipped (tests catch it)
-    const byId = new Map(all.map((s) => [s.id, s]));
-    return fixed.map((sid) => byId.get(sid)).filter((s): s is Sentence => s !== undefined);
-  }
   switch (id) {
     case "falling":
     case "session":
@@ -155,18 +148,6 @@ export const PLAN_BY_COURSE: Readonly<Partial<Record<CourseId, readonly PlanType
   speak3: SPEAK3_PLAN,
 };
 
-/**
- * Sessions whose sentences never change, so a learner can repeat exactly the same run (or compare two attempts).
- * Everything else is shuffled per seed.
- */
-export const FIXED_SENTENCES: Readonly<Partial<Record<CourseId, readonly string[]>>> = {
-  // The six session sentences live in their own pack (content/source/practice/session-sets.json).
-  draw3a: ["session-a-home", "session-a-book", "session-a-door"],
-  draw3b: ["session-b-teacher", "session-b-driver", "session-b-from"],
-  // Three kinds of 2-3-1 for a speaking check: a statement, a wh-question and an exclamation.
-  speak3: ["falling-1-drink-tea", "falling-2-how-are-you", "falling-3-beautiful-day"],
-};
-
 /** The exercise order a course runs: its own session plan, else the standard 10-question drill. */
 export function planFor(course: CourseId): readonly PlanType[] {
   return PLAN_BY_COURSE[course] ?? DRILL_PLAN;
@@ -186,14 +167,14 @@ export function drillId(course: CourseId): string {
 
 /**
  * A drill for a course. The pool is shuffled by `seed` and walked in order, so the same sentence never comes back to back
- * and every sentence of a small pool is used before one repeats. An empty pool gives an empty drill.
+ * and every sentence of a small pool is used before one repeats. Sessions use the same rule: a new seed gives a new mix.
+ * An empty pool gives an empty drill.
  */
 export function buildDrill(course: CourseId, seed: number, all: readonly Sentence[]): Drill {
   const id = drillId(course);
   const pool = courseSentences(course, all);
   if (pool.length === 0) return { id, sentences: [], exercises: [] };
-  // a fixed session keeps its authored order; everything else is shuffled by the seed
-  const order = FIXED_SENTENCES[course] ? pool : seededShuffle(pool, hashSeed(`${course}:${seed}`));
+  const order = seededShuffle(pool, hashSeed(`${course}:${seed}`));
   const used: Sentence[] = [];
   const exercises = planFor(course).map((type, i): Exercise => {
     const sentence = order[i % order.length];

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useSyncExternalStore, type MouseEvent } from "react";
 import { Bi, useLang } from "@/components/home/lang";
 import { TopBar } from "@/components/home/TopBar";
 import { useProgress } from "@/components/home/useProgress";
@@ -35,6 +36,11 @@ function seedFor(stat: CourseStat): number {
   return Number.isFinite(t) ? (t % 9973) + 2 : 1;
 }
 
+/** A fresh seed for a session tap. Kept outside the component so render stays pure; only a click calls it. */
+function freshSeed(): number {
+  return 1 + Math.floor(Math.random() * 999_999);
+}
+
 const today = () => dayKey();
 
 /**
@@ -43,6 +49,7 @@ const today = () => dayKey();
  */
 export function PracticeHub() {
   const { progress, streak } = useProgress();
+  const router = useRouter();
   const lang = useLang();
   const all = useMemo(() => allSentences(), []);
   const day = useSyncExternalStore(
@@ -76,6 +83,14 @@ export function PracticeHub() {
     return d === 0 ? "Practised today" : d === 1 ? "Practised yesterday" : `Practised ${d} days ago`;
   };
 
+  // Sessions are new every time: a plain tap asks for a fresh seed, so the same card never repeats yesterday's run.
+  // Modified clicks (new tab, middle-click) keep the normal link, and other drills keep the seed from their last run.
+  const onSessionClick = (id: CourseId) => (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    router.push(`/practice/${id}?s=${freshSeed()}`);
+  };
+
   const card = (c: PracticeCourse, featured = false) => {
     const stat = stats[c.id];
     const status = STATUS[courseStatus(stat)];
@@ -84,6 +99,7 @@ export function PracticeHub() {
       <Link
         key={c.id}
         href={`/practice/${c.id}?s=${seedFor(stat)}`}
+        onClick={c.session ? onSessionClick(c.id) : undefined}
         style={unitColor(c.color)}
         className={`group flex items-center gap-4 rounded-3xl border-2 border-b-[6px] border-line bg-card p-4 transition-transform hover:-translate-y-0.5 active:translate-y-0.5 active:border-b-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${featured ? "border-[var(--u)]" : ""}`}
       >

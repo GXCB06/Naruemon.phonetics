@@ -23,6 +23,8 @@ import { AI_ERROR, aiErrorFor, useAiEnabled, type AiError } from "@/components/a
 import { parseIpa } from "@/lib/ipa/practice";
 import { keyWordParts } from "@/lib/ipa/sounds";
 import { speakWord, useIpaSound } from "./useIpaSound";
+import { IpaTile as Tile } from "./IpaTile";
+import { IpaModePicker } from "./IpaModePicker";
 import { WritePad, type WritePadHandle } from "./WritePad";
 
 const ROUND = 8;
@@ -43,24 +45,6 @@ const TITLE = {
   good: { en: "Good!", th: "ดีมาก!" },
   miss: { en: "Not quite. Try again next time!", th: "ยังไม่ใช่ ครั้งหน้าลองใหม่นะ" },
 };
-
-
-function Tile({ sym, state, ghost, onClick, disabled, small }: { sym: string; state?: "good" | "bad"; ghost?: boolean; onClick?: () => void; disabled?: boolean; small?: boolean }) {
-  const tone = state === "bad" ? "border-bad bg-bad-soft" : state === "good" ? "border-good bg-good-soft" : "border-line bg-card";
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={sym === STRESS ? "stress mark" : sym}
-      className={`ipa inline-grid touch-manipulation place-items-center rounded-2xl border-2 border-b-4 text-ink transition-transform active:translate-y-0.5 active:border-b-2 disabled:opacity-100 ${tone} ${
-        small ? "h-12 min-w-0 text-2xl" : "h-14 min-w-12 px-2.5 text-3xl max-sm:h-12 max-sm:min-w-11 max-sm:text-[1.6rem]"
-      } ${ghost ? "invisible" : ""}`}
-    >
-      {sym}
-    </button>
-  );
-}
 
 /** IPA practice: hear a word, then build its transcription from tiles (or write it, then tap the symbols you wrote). */
 export function IpaPractice() {
@@ -167,6 +151,7 @@ export function IpaPractice() {
           IPA practice
           <span className="thai block text-xl font-bold text-muted">ฝึกถอดเสียง IPA</span>
         </h1>
+        <IpaModePicker active="ipa" title={{ en: "Step 1 · Choose a practice", th: "ขั้นที่ 1 · เลือกแบบฝึก" }} />
         <p className="font-semibold text-muted">
           Hear a word, then write how it sounds in American English IPA. {ROUND} words per round.
           <span className="thai block">ฟังคำศัพท์ แล้วเขียนเสียงเป็น IPA แบบอเมริกัน รอบละ {ROUND} คำ</span>
@@ -177,6 +162,10 @@ export function IpaPractice() {
             <span className="thai block font-semibold text-muted">ฝึกเสียงที่ยังพลาดบ่อย</span>
           </p>
         )}
+        <p className="w-full text-left text-xs font-extrabold uppercase tracking-wider text-muted">
+          Step 2 · Choose how to answer{" "}
+          <span className="thai font-bold normal-case tracking-normal">ขั้นที่ 2 · เลือกวิธีตอบ</span>
+        </p>
         <div className="grid w-full gap-3 sm:grid-cols-2" role="radiogroup" aria-label="How to answer · วิธีตอบ">
           {(
             [

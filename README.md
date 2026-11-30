@@ -12,7 +12,7 @@ across speaking, drawing and listening.
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 792 unit tests
+npm test           # 824 unit tests
 npm run lint && npx tsc --noEmit && npm run build
 npm run samples    # regenerate the synthetic test recordings in public/samples
 ```
@@ -34,6 +34,8 @@ scoring and the AI tip works without any of them.
 | Pitch tracking (pitchy + octave repair, median filter, voicing gate) | `src/lib/audio/pitch.ts` |
 | Recording quality checks (too quiet, clipping, noisy room) | `src/lib/audio/quality.ts` |
 | Azure token route, pronunciation assessment, syllable alignment, IPA layer | `src/app/api/speech-token/`, `src/lib/azure/` |
+| IPA practice (build/write) and word stress: a clear mode picker, IPA + stress, stress only (50 verified GA words, textbook rules, RP variants) | `src/components/ipa/`, `src/lib/ipa/stress.ts`, `/ipa/stress`, `/ipa/stress-only` |
+| “Dearest Creature in Creation” passage dataset (source transcription reference, never the GA answer key) | `content/dearest-creature/`, `tools/build-dearest-source.ts` |
 | Speaking assessment v2: expected vs heard sounds, Thai-L1 hints, passages, conversation turns | `src/lib/speaking/`, `docs/speaking-assessment-v2.md` |
 | Long-passage reader (one take, per-sentence report) | `/passage`, `src/components/speaking/PassageReader.tsx` |
 | Chat with Melobi (curated + optional AI situations; answer in your own words, unscripted scoring, professional suggestion per turn) | `/conversation`, `src/components/speaking/ConversationCoach.tsx`, `src/app/api/conversation/feedback/` |
@@ -55,6 +57,10 @@ is off and everything else keeps working.
 - XP, streaks and lesson progress are device-local; the Supabase `profiles`, `xp_events` and `weekly_summaries` tables are
   not wired yet, and there is no AI weekly summary or spaced repetition.
 - “Hearing the 4 levels” (the first unit of the full course) is not built.
+- The supplied “Dearest Creature in Creation” dataset is vendored in `content/dearest-creature/`. Its printed
+  transcription is shown in a collapsed reference panel and is **not** a GA answer key: the notation is mixed/RP-like and
+  not independently verified. Word-stress answer keys store GA (CMUdict) and the textbook's RP primary stress; RP
+  secondary stress is stored only where the textbook shows one (magazine).
 
 ## Pitch-tracker test (pitchy vs SwiftF0 vs Praat)
 

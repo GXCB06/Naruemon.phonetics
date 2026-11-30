@@ -1,0 +1,186 @@
+{
+  "source": {
+    "title": "Dearest Creature in Creation",
+    "datasetName": "Dearest Creature in Creation — word-level IPA dataset",
+    "version": "1.0.0",
+    "dialect": "not independently verified; do not assume this is General American",
+    "caveat": "The supplied transcription contains mixed symbol conventions and a small number of spacing/alignment anomalies. See alignmentIssues."
+  },
+  "words": {
+    "creation": {
+      "word": "creation",
+      "ipa": "kriː'eıʃən",
+      "stanza": 1,
+      "line": 1,
+      "alignmentStatus": "aligned"
+    },
+    "pronunciation": {
+      "word": "pronunciation",
+      "ipa": "prəʊnʌnsiːˈeıʃən",
+      "stanza": 1,
+      "line": 2,
+      "alignmentStatus": "aligned"
+    },
+    "creature": {
+      "word": "creature",
+      "ipa": "'kriːʧə",
+      "stanza": 1,
+      "line": 1,
+      "alignmentStatus": "aligned"
+    },
+    "dizzy": {
+      "word": "dizzy",
+      "ipa": "'dızi",
+      "stanza": 1,
+      "line": 6,
+      "alignmentStatus": "aligned"
+    },
+    "compare": {
+      "word": "compare",
+      "ipa": "kəm'pɛə",
+      "stanza": 2,
+      "line": 1,
+      "alignmentStatus": "aligned"
+    },
+    "britain": {
+      "word": "Britain",
+      "ipa": "'brıtn",
+      "stanza": 2,
+      "line": 3,
+      "alignmentStatus": "aligned"
+    },
+    "poem": {
+      "word": "poem",
+      "ipa": "ˈpəʊim",
+      "stanza": 2,
+      "line": 10,
+      "alignmentStatus": "aligned"
+    },
+    "daughter": {
+      "word": "Daughter",
+      "ipa": "dɔːtə",
+      "stanza": 3,
+      "line": 2,
+      "alignmentStatus": "aligned"
+    },
+    "scholar": {
+      "word": "Scholar",
+      "ipa": "'skɒlə",
+      "stanza": 3,
+      "line": 5,
+      "alignmentStatus": "aligned"
+    },
+    "cigar": {
+      "word": "cigar",
+      "ipa": "sı'gɑː",
+      "stanza": 3,
+      "line": 5,
+      "alignmentStatus": "aligned"
+    },
+    "anemone": {
+      "word": "anemone",
+      "ipa": "ə'nɛməniː",
+      "stanza": 3,
+      "line": 7,
+      "alignmentStatus": "aligned"
+    },
+    "bouquet": {
+      "word": "Bouquet",
+      "ipa": "buːˈkeı",
+      "stanza": 4,
+      "line": 2,
+      "alignmentStatus": "aligned"
+    },
+    "wallet": {
+      "word": "wallet",
+      "ipa": "'wɒlıt",
+      "stanza": 4,
+      "line": 2,
+      "alignmentStatus": "aligned"
+    },
+    "croquet": {
+      "word": "croquet",
+      "ipa": "krəʊ'keı",
+      "stanza": 4,
+      "line": 8,
+      "alignmentStatus": "aligned"
+    },
+    "wounded": {
+      "word": "wounded",
+      "ipa": "'wuːndıd",
+      "stanza": 4,
+      "line": 9,
+      "alignmentStatus": "aligned"
+    },
+    "marriage": {
+      "word": "Marriage",
+      "ipa": "ˈmæridʒ",
+      "stanza": 5,
+      "line": 12,
+      "alignmentStatus": "aligned"
+    },
+    "foliage": {
+      "word": "foliage",
+      "ipa": "'fəʊliıʤ",
+      "stanza": 5,
+      "line": 12,
+      "alignmentStatus": "aligned"
+    },
+    "mirage": {
+      "word": "mirage",
+      "ipa": "mı'rɑːʒ",
+      "stanza": 5,
+      "line": 12,
+      "alignmentStatus": "aligned"
+    },
+    "pacific": {
+      "word": "Pacific",
+      "ipa": "pə'sıfık",
+      "stanza": 6,
+      "line": 11,
+      "alignmentStatus": "aligned"
+    },
+    "scientific": {
+      "word": "scientific",
+      "ipa": "saıəntˈıfık",
+      "stanza": 6,
+      "line": 12,
+      "alignmentStatus": "aligned"
+    },
+    "moustache": {
+      "word": "moustache",
+      "ipa": "mʊˈstɑːʃ",
+      "stanza": 7,
+      "line": 2,
+      "alignmentStatus": "aligned"
+    },
+    "precise": {
+      "word": "precise",
+      "ipa": "prı'saıs",
+      "stanza": 7,
+      "line": 7,
+      "alignmentStatus": "aligned"
+    },
+    "police": {
+      "word": "police",
+      "ipa": "pə'liːs",
+      "stanza": 7,
+      "line": 8,
+      "alignmentStatus": "aligned"
+    },
+    "constable": {
+      "word": "constable",
+      "ipa": "ˈkʌnstəbl",
+      "stanza": 7,
+      "line": 9,
+      "alignmentStatus": "aligned"
+    },
+    "phlegmatic": {
+      "word": "phlegmatic",
+      "ipa": "fleg'mætık",
+      "stanza": 10,
+      "line": 2,
+      "alignmentStatus": "aligned"
+    }
+  }
+}

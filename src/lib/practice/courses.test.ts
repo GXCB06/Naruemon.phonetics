@@ -7,7 +7,6 @@ import {
   COURSES,
   DRILL_PLAN,
   DRAW3_PLAN,
-  FIXED_SENTENCES,
   SESSION_PLAN,
   SPEAK3_PLAN,
   buildDrill,
@@ -42,7 +41,7 @@ describe("practice courses", () => {
 
   it("each course holds only the sentences it promises", () => {
     const isFalling = (s: (typeof all)[number]) => s.groups.length === 1 && s.groups[0].pattern === "2-3-1";
-    for (const id of ["falling", "session", "draw3a", "draw3b"] as const) for (const s of courseSentences(id, all)) expect(isFalling(s), id).toBe(true);
+    for (const id of ["falling", "session", "draw3a", "draw3b", "speak3"] as const) for (const s of courseSentences(id, all)) expect(isFalling(s), id).toBe(true);
     for (const s of courseSentences("rising", all)) expect(s.groups.every((g) => g.pattern === "2-3")).toBe(true);
     for (const s of courseSentences("nonfinal", all)) expect(s.groups.some((g) => g.pattern === "2-3-2")).toBe(true);
     for (const s of courseSentences("tags", all)) expect(s.kind.startsWith("Tag question")).toBe(true);
@@ -136,30 +135,27 @@ describe("2-3-1 sessions", () => {
     }
   });
 
-  it("Sets A and B are fixed: the same three sentences in the same order whatever the seed", () => {
+  it("Sets A and B draw three different 2-3-1 sentences each, and a new seed gives a new mix", () => {
     for (const id of ["draw3a", "draw3b"] as const) {
-      const fixed = FIXED_SENTENCES[id]!;
-      expect(fixed, id).toHaveLength(3);
-      for (const seed of [0, 1, 2, 99, 12345]) {
-        const d = buildDrill(id, seed, all);
-        expect(d.exercises.map((e) => e.sentenceId), `${id} seed ${seed}`).toEqual([...fixed]);
+      const runs = [0, 1, 2, 99, 12345].map((seed) => buildDrill(id, seed, all).exercises.map((e) => e.sentenceId));
+      for (const ids of runs) {
+        expect(new Set(ids).size, id).toBe(3);
+        for (const sid of ids) expect(oneGroupFalling(all.find((s) => s.id === sid)!), id).toBe(true);
       }
-      expect(courseSentences(id, all).map((s) => s.id), id).toEqual([...fixed]);
+      expect(new Set(runs.map((ids) => ids.join())).size, id).toBeGreaterThan(1);
     }
-    // the two drawing sets are different sentences
-    expect(FIXED_SENTENCES.draw3a).not.toEqual(FIXED_SENTENCES.draw3b);
   });
 
-  it("the speaking check runs three fixed speaking tasks in a row", () => {
-    const fixed = FIXED_SENTENCES.speak3!;
-    expect(fixed).toHaveLength(3);
+  it("the speaking check runs three random speaking tasks, all one-group 2-3-1", () => {
+    for (const s of courseSentences("speak3", all)) expect(oneGroupFalling(s)).toBe(true);
+    const runs = [0, 1, 2, 99].map((seed) => buildDrill("speak3", seed, all).exercises.map((e) => e.sentenceId));
+    for (const ids of runs) expect(new Set(ids).size).toBe(3);
+    expect(new Set(runs.map((ids) => ids.join())).size).toBeGreaterThan(1);
     for (const seed of [0, 1, 2, 99]) {
       const d = buildDrill("speak3", seed, all);
       expect(d.exercises.map((e) => e.type)).toEqual([...SPEAK3_PLAN]);
       expect(d.exercises.every((e) => e.type === "shadow")).toBe(true);
-      expect(d.exercises.map((e) => e.sentenceId)).toEqual([...fixed]);
     }
-    for (const s of courseSentences("speak3", all)) expect(oneGroupFalling(s)).toBe(true);
   });
 
   it("the bus sentence peaks on BUS, not on DRIVER", () => {
@@ -168,13 +164,6 @@ describe("2-3-1 sessions", () => {
     const top = targetKeyPoints(layout).reduce((a, b) => (b.v > a.v ? b : a));
     const slot = layout.slots.find((sl) => top.t >= sl.start && top.t <= sl.end)!;
     expect(s.groups[0].words[slot.wordIndex].text.toLowerCase()).toBe("bus");
-  });
-
-  it("every fixed id still exists and is a one-group 2-3-1 sentence", () => {
-    for (const [course, ids] of Object.entries(FIXED_SENTENCES)) {
-      expect(courseSentences(course as "draw3b", all).map((s) => s.id), course).toEqual([...ids!]);
-      for (const s of courseSentences(course as "draw3b", all)) expect(oneGroupFalling(s), course).toBe(true);
-    }
   });
 
   it("each session keeps its own best score, and its card counts tasks rather than the whole pool", () => {

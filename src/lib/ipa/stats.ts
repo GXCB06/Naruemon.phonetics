@@ -2,7 +2,7 @@
 // Pure: no DOM, no React, no clock. The same fold runs over this device's results and over the server's rows.
 
 import type { Bilingual } from "../intonation/types.ts";
-import { alignSymbols, STRESS, type IpaGrade } from "./practice.ts";
+import { alignSymbols, isStressMark, type IpaGrade } from "./practice.ts";
 
 export type IpaMode = "build" | "write";
 
@@ -63,14 +63,14 @@ export function symbolOutcomes(answer: readonly string[], got: readonly string[]
   const out: { want: string; ok: boolean; got: string | null }[] = [];
   const wrong: { want: string; got: string | null }[] = [];
   for (const op of alignSymbols(answer, got).ops) {
-    if (op.type === "sub" && op.want && op.want !== STRESS) wrong.push({ want: op.want, got: op.got === STRESS ? null : (op.got ?? null) });
-    else if (op.type === "missing" && op.want && op.want !== STRESS) wrong.push({ want: op.want, got: MISSING });
+    if (op.type === "sub" && op.want && !isStressMark(op.want)) wrong.push({ want: op.want, got: op.got && isStressMark(op.got) ? null : (op.got ?? null) });
+    else if (op.type === "missing" && op.want && !isStressMark(op.want)) wrong.push({ want: op.want, got: MISSING });
   }
   // Every answer symbol appears in at most one op, so wrong ones are taken off its count.
   const left = new Map<string, { want: string; got: string | null }[]>();
   for (const w of wrong) left.set(w.want, [...(left.get(w.want) ?? []), w]);
   for (const s of answer) {
-    if (s === STRESS) continue;
+    if (isStressMark(s)) continue;
     const pending = left.get(s);
     const w = pending?.shift();
     out.push(w ? { want: s, ok: false, got: w.got } : { want: s, ok: true, got: s });

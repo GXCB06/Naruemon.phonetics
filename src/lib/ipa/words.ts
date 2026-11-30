@@ -47,6 +47,23 @@ export function wordsOfSentence(text: string): string[] {
 }
 
 /**
+ * Build the entry for an explicit ARPAbet pronunciation (a CMUdict variant or a documented override).
+ * Pure: the caller supplies the phones, so the build never guesses.
+ */
+export function wordIpaFromArpabet(arpabet: string, source: WordIpa["source"]): WordIpa {
+  const syllables = syllabify(parseArpabet(arpabet)).map((s) => ({ ipa: s.ipa, stress: s.stress }));
+  return {
+    arpabet,
+    syllables,
+    ipa: formatSyllables(
+      syllables.map((s) => s.ipa),
+      syllables.map((s) => s.stress),
+    ),
+    source,
+  };
+}
+
+/**
  * Build the entry for one word. Overrides win over the dictionary. A word that is in neither throws:
  * we never guess a pronunciation (add it to OVERRIDES in src/lib/ipa/overrides.ts).
  */
@@ -63,14 +80,5 @@ export function buildWordIpa(
         `with an ARPAbet pronunciation (stress digits 0/1/2); the build never guesses.`,
     );
   }
-  const syllables = syllabify(parseArpabet(arpabet)).map((s) => ({ ipa: s.ipa, stress: s.stress }));
-  return {
-    arpabet,
-    syllables,
-    ipa: formatSyllables(
-      syllables.map((s) => s.ipa),
-      syllables.map((s) => s.stress),
-    ),
-    source: override ? "override" : "cmudict",
-  };
+  return wordIpaFromArpabet(arpabet, override ? "override" : "cmudict");
 }
