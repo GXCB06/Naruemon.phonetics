@@ -34,7 +34,7 @@ scoring and the AI tip works without any of them.
 | Pitch tracking (pitchy + octave repair, median filter, voicing gate) | `src/lib/audio/pitch.ts` |
 | Recording quality checks (too quiet, clipping, noisy room) | `src/lib/audio/quality.ts` |
 | Azure token route, pronunciation assessment, syllable alignment, IPA layer | `src/app/api/speech-token/`, `src/lib/azure/` |
-| IPA practice (build/write) and word stress: a clear mode picker, IPA + stress, stress only (50 verified GA words, textbook rules, RP variants) | `src/components/ipa/`, `src/lib/ipa/stress.ts`, `/ipa/stress`, `/ipa/stress-only` |
+| IPA practice: choose first, then sounds, IPA + stress, or stress only (50 verified GA words, textbook rules, RP variants) | `src/components/ipa/`, `src/lib/ipa/stress.ts`, `/ipa`, `/ipa/sounds`, `/ipa/stress`, `/ipa/stress-only` |
 | “Dearest Creature in Creation” passage dataset (source transcription reference, never the GA answer key) | `content/dearest-creature/`, `tools/build-dearest-source.ts` |
 | Speaking assessment v2: expected vs heard sounds, Thai-L1 hints, passages, conversation turns | `src/lib/speaking/`, `docs/speaking-assessment-v2.md` |
 | Long-passage reader (one take, per-sentence report) | `/passage`, `src/components/speaking/PassageReader.tsx` |

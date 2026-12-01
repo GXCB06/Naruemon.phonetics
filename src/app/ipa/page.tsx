@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { IpaPractice } from "@/components/ipa/IpaPractice";
+import { IpaPracticeChooser } from "@/components/ipa/IpaPracticeChooser";
 
 export const metadata: Metadata = {
   title: "IPA practice — Melobi",
-  description: "Hear a word and build or write its American English IPA transcription.",
+  description: "Choose an IPA practice: sounds, sounds with word stress, or word stress only.",
 };
 
 export default function IpaPage() {
-  return <IpaPractice />;
+  return <IpaPracticeChooser />;
 }

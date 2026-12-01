@@ -24,7 +24,6 @@ import { parseIpa } from "@/lib/ipa/practice";
 import { keyWordParts } from "@/lib/ipa/sounds";
 import { speakWord, useIpaSound } from "./useIpaSound";
 import { IpaTile as Tile } from "./IpaTile";
-import { IpaModePicker } from "./IpaModePicker";
 import { WritePad, type WritePadHandle } from "./WritePad";
 
 const ROUND = 8;
@@ -68,13 +67,13 @@ export function IpaPractice() {
   // tapping a tile says its sound (the recording if there is one, otherwise the key word: "think" for θ)
   const [tileSounds, setTileSounds] = useState(true);
   const { play: playSound, last: lastSound } = useIpaSound((on) => setCoach(on ? "listening" : "idle"));
-  // /ipa?samples=1: a "Save sample" button, to collect real handwriting for tools/compare-readers.ts
+  // /ipa/sounds?samples=1: a "Save sample" button, to collect real handwriting for tools/compare-readers.ts
   const sampleMode = useSyncExternalStore(
     () => () => {},
     () => new URLSearchParams(window.location.search).get("samples") === "1",
     () => false,
   );
-  // /ipa?focus=θ,z (from My Progress, "Practise these"): rounds favour words with those sounds
+  // /ipa/sounds?focus=θ,z (from My Progress, "Practise these"): rounds favour words with those sounds
   const focusRaw = useSyncExternalStore(
     () => () => {},
     () => new URLSearchParams(window.location.search).get("focus") ?? "",
@@ -146,12 +145,14 @@ export function IpaPractice() {
   if (stage === "intro") {
     return (
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-6 px-4 py-10 text-center">
+        <Link href="/ipa" className="self-start text-sm font-bold text-muted underline">
+          ← Change practice · เปลี่ยนแบบฝึก
+        </Link>
         <MynaBot mood="wink" className="h-32 w-32" />
         <h1 className="text-3xl font-black tracking-tight">
-          IPA practice
-          <span className="thai block text-xl font-bold text-muted">ฝึกถอดเสียง IPA</span>
+          IPA sounds
+          <span className="thai block text-xl font-bold text-muted">ฝึกเสียง IPA</span>
         </h1>
-        <IpaModePicker active="ipa" title={{ en: "Step 1 · Choose a practice", th: "ขั้นที่ 1 · เลือกแบบฝึก" }} />
         <p className="font-semibold text-muted">
           Hear a word, then write how it sounds in American English IPA. {ROUND} words per round.
           <span className="thai block">ฟังคำศัพท์ แล้วเขียนเสียงเป็น IPA แบบอเมริกัน รอบละ {ROUND} คำ</span>
@@ -163,8 +164,8 @@ export function IpaPractice() {
           </p>
         )}
         <p className="w-full text-left text-xs font-extrabold uppercase tracking-wider text-muted">
-          Step 2 · Choose how to answer{" "}
-          <span className="thai font-bold normal-case tracking-normal">ขั้นที่ 2 · เลือกวิธีตอบ</span>
+          Choose how to answer{" "}
+          <span className="thai font-bold normal-case tracking-normal">เลือกวิธีตอบ</span>
         </p>
         <div className="grid w-full gap-3 sm:grid-cols-2" role="radiogroup" aria-label="How to answer · วิธีตอบ">
           {(

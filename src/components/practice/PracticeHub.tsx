@@ -184,10 +184,10 @@ export function PracticeHub() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-lg font-black leading-tight">
-                <Bi text={{ en: "IPA writing", th: "ถอดเสียง IPA" }} />
+                <Bi text={{ en: "IPA practice", th: "ฝึกถอดเสียง IPA" }} />
               </span>
               <span className="mt-1 block text-sm font-semibold text-muted">
-                <Bi text={{ en: "Hear a word, build or write its IPA.", th: "ฟังคำศัพท์ แล้วเรียงหรือเขียน IPA" }} subClassName="hidden" />
+                <Bi text={{ en: "Choose sounds, stress, or both.", th: "เลือกฝึกเสียง เสียงหนัก หรือทั้งสองอย่าง" }} subClassName="hidden" />
               </span>
             </span>
             <span aria-hidden className="text-2xl font-black text-muted transition-transform group-hover:translate-x-0.5">

@@ -9,7 +9,6 @@ import { CONSONANTS, SECONDARY, STRESS, seededRandom, tileBank, VOWELS } from "@
 import { gradeStressIpa, pickStressRound, stressWords, type StressIpaResult, type StressWord } from "@/lib/ipa/stress";
 import { IpaTile as Tile } from "./IpaTile";
 import { StressExplanation } from "./StressExplanation";
-import { IpaModePicker } from "./IpaModePicker";
 import { speakWord, useIpaSound } from "./useIpaSound";
 import { WritePad, type WritePadHandle } from "./WritePad";
 
@@ -83,12 +82,14 @@ export function StressIpaPractice() {
     const short = all.length < ROUND;
     return (
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-5 px-4 py-10 text-center">
+        <Link href="/ipa" className="self-start text-sm font-bold text-muted underline">
+          ← Change practice · เปลี่ยนแบบฝึก
+        </Link>
         <MynaBot mood="wink" className="h-28 w-28" />
         <h1 className="text-3xl font-black tracking-tight">
           IPA + word stress
           <span className="thai block text-xl font-bold text-muted">ฝึก IPA พร้อมเสียงหนัก</span>
         </h1>
-        <IpaModePicker active="stress" />
         <p className="font-semibold text-muted">
           Hear a word, then write its complete General American transcription, including ˈ for primary stress and ˌ for
           secondary stress. Sounds and stress are scored separately.
@@ -110,6 +111,10 @@ export function StressIpaPractice() {
             </span>
           </p>
         )}
+        <p className="w-full text-left text-xs font-extrabold uppercase tracking-wider text-muted">
+          Choose how to answer{" "}
+          <span className="thai font-bold normal-case tracking-normal">เลือกวิธีตอบ</span>
+        </p>
         <div className="grid w-full gap-3 sm:grid-cols-2" role="radiogroup" aria-label="How to answer · วิธีตอบ">
           {(
             [
@@ -139,9 +144,6 @@ export function StressIpaPractice() {
         <button type="button" className="btn btn-primary w-full py-4 text-lg" onClick={start}>
           START <span className="thai text-base font-semibold">เริ่ม</span>
         </button>
-        <Link href="/ipa" className="text-sm font-bold text-muted underline">
-          Back to IPA modes · กลับไปเลือกโหมด
-        </Link>
       </main>
     );
   }
@@ -217,7 +219,7 @@ export function StressIpaPractice() {
             Try Stress Only <span className="thai text-base font-semibold">ลองโหมดเสียงหนักอย่างเดียว</span>
           </Link>
           <Link href="/ipa" className="text-sm font-bold text-muted underline">
-            Back to IPA modes · กลับไปเลือกโหมด
+            Change practice · เปลี่ยนแบบฝึก
           </Link>
         </div>
       </main>

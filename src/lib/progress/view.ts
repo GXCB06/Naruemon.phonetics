@@ -472,7 +472,7 @@ export interface IpaProgress {
   /** Perfect + Good, 0–100. */
   rate: number;
   weak: IpaWeakItem[];
-  /** "/ipa?focus=θ,z" for the weak sounds; plain "/ipa" when there are none. */
+  /** "/ipa/sounds?focus=θ,z" for the weak sounds; plain "/ipa/sounds" when there are none. */
   href: string;
 }
 
@@ -487,7 +487,7 @@ export function buildIpaProgress(stats: IpaStats, n = 5): IpaProgress | null {
     counts: { ...stats.grades },
     rate: percent(stats.grades.perfect + stats.grades.good, stats.attempts),
     weak: weak.map((w) => ({ symbol: w.symbol, accuracy: w.accuracy, n: w.n, sentence: mixUpSentence(w) })),
-    href: q ? `/ipa?focus=${q.split(",").map(encodeURIComponent).join(",")}` : "/ipa",
+    href: q ? `/ipa/sounds?focus=${q.split(",").map(encodeURIComponent).join(",")}` : "/ipa/sounds",
   };
 }
 

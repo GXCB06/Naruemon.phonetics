@@ -110,7 +110,7 @@ How it behaves (`src/lib/attempts/`):
 Run **`supabase/migrations/0003_draw_grade_and_ipa_attempts.sql`** (SQL editor, after `0002`). It is safe to run twice. It adds:
 
 - `attempts.draw_grade` (`perfect` | `good` | `miss`): Draw it's verdict, set on `draw` rows only.
-- `ipa_attempts`: one row per checked word on `/ipa` (`word`, `mode` build/write, `grade`, `answer` and `got` as symbol arrays,
+- `ipa_attempts`: one row per checked word on `/ipa/sounds` (`word`, `mode` build/write, `grade`, `answer` and `got` as symbol arrays,
   `client_id` for idempotent retries), with row-level security so each learner reads and writes only their own rows.
 
 How it behaves:
@@ -122,7 +122,7 @@ How it behaves:
   separately, so a project without `ipa_attempts` never holds up lesson attempts. Only symbols are stored: no audio, no
   handwriting image.
 - My Progress shows Perfect/Good/Miss per pattern and an **IPA sounds** section (words practised, Perfect-or-Good rate, the
-  weakest sounds with their usual mix-up and a **Practise these** link to `/ipa?focus=θ,z`). Signed in, the server's rows are
+  weakest sounds with their usual mix-up and a **Practise these** link to `/ipa/sounds?focus=θ,z`). Signed in, the server's rows are
   merged in: for each total the side resting on more attempts wins, so nothing is counted twice.
 - To test: run the migration, sign in, draw a sentence and check a few IPA words, then look at `attempts.draw_grade` and
   `ipa_attempts` in Table Editor.

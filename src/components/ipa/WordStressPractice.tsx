@@ -15,7 +15,6 @@ import {
   type StressWord,
 } from "@/lib/ipa/stress";
 import { StressExplanation } from "./StressExplanation";
-import { IpaModePicker } from "./IpaModePicker";
 import { speakWord } from "./useIpaSound";
 
 const ROUND = 20;
@@ -71,12 +70,14 @@ export function WordStressPractice() {
     const short = all.length < ROUND;
     return (
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center gap-5 px-4 py-10 text-center">
+        <Link href="/ipa" className="self-start text-sm font-bold text-muted underline">
+          ← Change practice · เปลี่ยนแบบฝึก
+        </Link>
         <MynaBot mood="wink" className="h-28 w-28" />
         <h1 className="text-3xl font-black tracking-tight">
           Word stress only
           <span className="thai block text-xl font-bold text-muted">ฝึกเสียงหนักอย่างเดียว</span>
         </h1>
-        <IpaModePicker active="stress-only" />
         <p className="font-semibold text-muted">
           Read the word divided into syllables, then tap the syllable with the main stress. Add a secondary stress only
           when the word has one. No IPA writing is needed.
@@ -101,9 +102,6 @@ export function WordStressPractice() {
         <button type="button" className="btn btn-primary w-full py-4 text-lg" onClick={start}>
           START <span className="thai text-base font-semibold">เริ่ม</span>
         </button>
-        <Link href="/ipa" className="text-sm font-bold text-muted underline">
-          Back to IPA modes · กลับไปเลือกโหมด
-        </Link>
       </main>
     );
   }
@@ -184,7 +182,7 @@ export function WordStressPractice() {
             Try IPA + stress <span className="thai text-base font-semibold">ลองโหมด IPA พร้อมเสียงหนัก</span>
           </Link>
           <Link href="/ipa" className="text-sm font-bold text-muted underline">
-            Back to IPA modes · กลับไปเลือกโหมด
+            Change practice · เปลี่ยนแบบฝึก
           </Link>
         </div>
       </main>

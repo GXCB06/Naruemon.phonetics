@@ -123,7 +123,7 @@ describe("tile sounds", () => {
   });
 });
 
-describe("focus rounds (/ipa?focus=θ,z)", () => {
+describe("focus rounds (/ipa/sounds?focus=θ,z)", () => {
   const FOCUS = ["θ", "z", "ʒ"];
   const hasFocus = (w: { tokens: string[] }) => w.tokens.some((t) => FOCUS.includes(t));
 

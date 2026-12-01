@@ -335,16 +335,16 @@ describe("IPA sounds section", () => {
     expect(v.weak.map((w) => w.symbol)).toEqual(["z", "θ"]);
     expect(v.weak[0].sentence.en).toBe("You often write s for z");
     expect(v.weak[1].sentence).toEqual({ en: "You often write t for θ", th: "คุณมักเขียน t แทน θ" });
-    expect(v.href.startsWith("/ipa?focus=")).toBe(true);
+    expect(v.href.startsWith("/ipa/sounds?focus=")).toBe(true);
     // the link round-trips into the focus IpaPractice reads
     const focus = new URL(v.href, "https://myna.test").searchParams.get("focus");
     expect(parseFocus(focus)).toEqual(["z", "θ"]);
   });
 
-  it("links to plain /ipa when no sound is weak yet", () => {
+  it("links to plain /ipa/sounds when no sound is weak yet", () => {
     const v = buildIpaProgress(ipaStatsFromRows([row("cat", "kæt")]))!;
     expect(v.weak).toEqual([]);
-    expect(v.href).toBe("/ipa");
+    expect(v.href).toBe("/ipa/sounds");
     expect(v.rate).toBe(100);
   });
 });

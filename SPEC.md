@@ -6,7 +6,7 @@ Read this file first, then `AGENTS.md` (rules), then the code. Background readin
 
 Status on 2026-11-13: **Phases 0a–3 are largely built** — course path, 13 lessons + a mixed review lesson, lesson player
 (Hear it, Find the peak, Draw it, Shadow it, Match pairs, Build the tune, Meaning match), Speak screen, IPA practice
-with a clear IPA mode picker and two word-stress modes (IPA + stress and stress only), My
+with a dedicated IPA practice chooser and two word-stress modes (IPA + stress and stress only), My
 Progress, Supabase sync, Azure token/assessment/alignment/IPA layer, TTS references, PWA shell with a service worker, and
 CI. 824 unit tests, lint/type-check/build clean. Remaining gaps are listed at the end of this section.
 The biggest unfinished work is **real-recording calibration** (A1/A2 below).
@@ -120,7 +120,7 @@ npm run pitch:export -- <wav-dir> <out-dir>   # pitch-tracker test, step 1 (see 
 | `src/lib/**/*.test.ts` | Vitest suites (engine, audio pipeline end to end) |
 | `src/lib/ipa/stress.ts`, `stressRules.ts`, `stressWords.ts`, `dearest.generated.json` | Word-stress modes: GA grading (sounds vs stress), textbook rules 1–7, RP/GA contrasts, 50-word verified bank, verbatim passage references |
 | `content/dearest-creature/`, `tools/build-dearest-source.ts` | Supplied passage dataset; the source transcription is a labelled reference and never the GA answer key |
-| `src/components/ipa/IpaModePicker.tsx`, `StressIpaPractice.tsx`, `WordStressPractice.tsx` | Clear three-mode picker; `/ipa/stress` (write the full IPA) and `/ipa/stress-only` (tap the stressed syllable) |
+| `src/components/ipa/IpaPracticeChooser.tsx`, `IpaPractice.tsx`, `StressIpaPractice.tsx`, `WordStressPractice.tsx` | `/ipa` (choose a practice first), `/ipa/sounds` (build/write the sounds), `/ipa/stress` (write the full IPA), `/ipa/stress-only` (tap the stressed syllable) |
 
 ### How the rule engine decides (per thought group)
 
@@ -364,7 +364,7 @@ create table attempts (
   created_at timestamptz not null default now()
 );
 
--- 0003: IPA practice (/ipa), one row per checked word. Symbols only: no audio, no handwriting image.
+-- 0003: IPA practice (/ipa/sounds), one row per checked word. Symbols only: no audio, no handwriting image.
 create table ipa_attempts (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users on delete cascade,

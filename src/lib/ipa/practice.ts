@@ -101,7 +101,7 @@ export function shuffle<T>(items: readonly T[], rand: () => number): T[] {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Focus rounds: My Progress links to /ipa?focus=θ,z so a round practises the learner's weakest sounds.
+// Focus rounds: My Progress links to /ipa/sounds?focus=θ,z so a round practises the learner's weakest sounds.
 // ---------------------------------------------------------------------------------------------------------------------
 
 /** The sounds in a `focus` query ("θ,z" or "θ, z"): known symbols only (no stress mark), each once, in order. */

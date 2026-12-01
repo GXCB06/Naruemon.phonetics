@@ -2,7 +2,7 @@
 //
 //   node tools/compare-readers.ts [--dir recordings/handwriting] [--gemini-models gemini-3.8-flash,gemini-4-argon] [--no-claude]
 //
-// Samples: PNGs saved from IPA practice (open /ipa?samples=1, Write mode, "Save sample"). The file name starts with the
+// Samples: PNGs saved from IPA practice (open /ipa/sounds?samples=1, Write mode, "Save sample"). The file name starts with the
 // word: `<word>--<anything>.png`. By default the sample is assumed to be the CORRECT transcription; if the student wrote
 // something else on purpose, put what they wrote (IPA) in `<same name>.txt`. Samples stay in recordings/ (git-ignored).
 //
@@ -30,7 +30,7 @@ if (existsSync(".env.local")) {
 
 const dir = arg("--dir") ?? "recordings/handwriting";
 if (!existsSync(dir)) {
-  console.error(`No samples folder: ${dir}\nSave samples from /ipa?samples=1 (Write mode → "Save sample") into that folder.`);
+  console.error(`No samples folder: ${dir}\nSave samples from /ipa/sounds?samples=1 (Write mode → "Save sample") into that folder.`);
   process.exit(1);
 }
 const answers = new Map(practiceWords().map((w) => [w.word, w.tokens]));
